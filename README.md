@@ -113,6 +113,21 @@ python scripts/ingesta.py --modo simulado --perfiles claude deepseek --lote 10
 La corrida simulada registra cada lote en `metricas/lotes.csv`. No es una medición de
 calidad, costo o velocidad de los proveedores reales.
 
+## Revisión automática de wikis
+
+Después de la ingesta, revise citas, enlaces internos, páginas huérfanas y cobertura de
+causa y solución contra las fuentes anonimizadas:
+
+```powershell
+python scripts/verificar_wiki.py --wiki wiki-claude --fuentes fuentes --informe docs/entregas/revision-claude.md
+python scripts/verificar_wiki.py --wiki wiki-deepseek --fuentes fuentes --informe docs/entregas/revision-deepseek.md
+```
+
+El verificador termina con código `1` si encuentra enlaces rotos, páginas factuales sin
+citas, citas a reportes inexistentes o páginas huérfanas. La ausencia de una causa o de
+procedimiento y conclusión se informa por separado y no se infiere de otros campos. Esta
+comprobación automática no sustituye la revisión técnica de una persona.
+
 ## Privacidad y entrega
 
 `datos_privados/tabla_codigos.csv` mantiene los códigos entre exportaciones y
