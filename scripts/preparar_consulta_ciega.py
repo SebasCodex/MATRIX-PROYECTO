@@ -15,8 +15,9 @@ from banco_preguntas import (
 )
 
 
-COLUMNAS_RESPUESTAS = ["id", "respuesta"]
+COLUMNAS_RESPUESTAS = ["id", "respuesta", "modo", "perfil"]
 COLUMNAS_PRESENTACION = [
+    "modo",
     "id",
     "categoria",
     "pregunta",
@@ -28,9 +29,9 @@ COLUMNAS_PRESENTACION = [
     "afirmaciones_inventadas_B",
     "comentario",
 ]
-COLUMNAS_CLAVE = ["id", "modelo_A", "modelo_B"]
+COLUMNAS_CLAVE = ["modo", "id", "perfil_A", "perfil_B"]
 REGEX_CITA = re.compile(r"\[(R-\d{6})\]")
-MODELOS = ("claude", "deepseek")
+PERFILES = ("claude-sim", "deepseek-sim")
 
 
 def ids_de_fuentes(directorio: Path) -> set[str]:
@@ -48,7 +49,11 @@ def ids_de_fuentes(directorio: Path) -> set[str]:
     return ids
 
 
-def cargar_respuestas(ruta: Path, ids_esperados: set[str]) -> dict[str, str]:
+def cargar_respuestas(
+    ruta: Path,
+    ids_esperados: set[str],
+    perfil_esperado: str,
+) -> dict[str, str]:
     if not ruta.is_file():
         raise ValueError(f"No existe archivo de respuestas: {ruta}")
     with ruta.open("r", encoding="utf-8-sig", newline="") as archivo:
@@ -66,6 +71,12 @@ def cargar_respuestas(ruta: Path, ids_esperados: set[str]) -> dict[str, str]:
         respuesta = fila["respuesta"].strip()
         if not respuesta:
             raise ValueError(f"{ruta}: falta respuesta para {pregunta}.")
+        if fila["modo"].strip() != "simulado":
+            raise ValueError(f"{ruta}/{pregunta}: solo se aceptan respuestas modo=simulado.")
+        if fila["perfil"].strip() != perfil_esperado:
+            raise ValueError(
+                f"{ruta}/{pregunta}: se esperaba perfil={perfil_esperado}."
+            )
         respuestas[pregunta] = respuesta
     if set(respuestas) != ids_esperados:
         faltantes = sorted(ids_esperados - respuestas.keys())
@@ -114,6 +125,10 @@ def preparar(
     generador: random.Random | random.SystemRandom | None = None,
 ) -> tuple[int, int]:
     banco = cargar_banco(banco_path)
+    if any(fila["origen"] != "sintetico" for fila in banco):
+        raise ValueError(
+            "La consulta ciega de este mockup requiere un banco separado con origen=sintetico."
+        )
     pendientes = campos_pendientes(banco)
     if pendientes:
         raise ValueError(
@@ -130,21 +145,25 @@ def preparar(
                 + ", ".join(sorted(respaldos - ids_fuente))
             )
     respuestas = {
-        "claude": cargar_respuestas(respuestas_claude_path, ids_preguntas),
-        "deepseek": cargar_respuestas(respuestas_deepseek_path, ids_preguntas),
+        "claude-sim": cargar_respuestas(
+            respuestas_claude_path, ids_preguntas, "claude-sim"
+        ),
+        "deepseek-sim": cargar_respuestas(
+            respuestas_deepseek_path, ids_preguntas, "deepseek-sim"
+        ),
     }
     total_citas = 0
-    for modelo, por_pregunta in respuestas.items():
+    for perfil, por_pregunta in respuestas.items():
         for pregunta, respuesta in por_pregunta.items():
-            if re.search(r"\b(?:claude|deepseek)\b", respuesta, re.IGNORECASE):
+            if re.search(r"\b(?:claude|deepseek)(?:-sim)?\b", respuesta, re.IGNORECASE):
                 raise ValueError(
-                    f"{modelo}/{pregunta}: la respuesta identifica al proveedor y "
+                    f"{perfil}/{pregunta}: la respuesta identifica al perfil y "
                     "rompe el cegamiento."
                 )
             total_citas += validar_citas(
                 respuesta,
                 ids_fuente,
-                f"{modelo}/{pregunta}",
+                f"{perfil}/{pregunta}",
             )
 
     if salida_path.resolve() == clave_path.resolve():
@@ -164,21 +183,24 @@ def preparar(
     azar = generador or random.SystemRandom()
     orden = list(banco)
     azar.shuffle(orden)
-    claude_en_a = [True] * (len(orden) // 2) + [False] * (len(orden) - len(orden) // 2)
-    azar.shuffle(claude_en_a)
+    claude_sim_en_a = [True] * (len(orden) // 2) + [False] * (len(orden) - len(orden) // 2)
+    azar.shuffle(claude_sim_en_a)
     presentacion: list[dict[str, str]] = []
     clave: list[dict[str, str]] = []
-    for fila, va_claude_en_a in zip(orden, claude_en_a):
+    for fila, va_claude_sim_en_a in zip(orden, claude_sim_en_a):
         id_pregunta = fila["id"]
-        modelo_a, modelo_b = (
-            ("claude", "deepseek") if va_claude_en_a else ("deepseek", "claude")
+        perfil_a, perfil_b = (
+            ("claude-sim", "deepseek-sim")
+            if va_claude_sim_en_a
+            else ("deepseek-sim", "claude-sim")
         )
         presentacion.append({
+            "modo": "simulado",
             "id": id_pregunta,
             "categoria": fila["categoria"],
             "pregunta": fila["pregunta"],
-            "respuesta_A": respuestas[modelo_a][id_pregunta],
-            "respuesta_B": respuestas[modelo_b][id_pregunta],
+            "respuesta_A": respuestas[perfil_a][id_pregunta],
+            "respuesta_B": respuestas[perfil_b][id_pregunta],
             "calificacion_A": "",
             "calificacion_B": "",
             "afirmaciones_inventadas_A": "",
@@ -186,9 +208,10 @@ def preparar(
             "comentario": "",
         })
         clave.append({
+            "modo": "simulado",
             "id": id_pregunta,
-            "modelo_A": modelo_a,
-            "modelo_B": modelo_b,
+            "perfil_A": perfil_a,
+            "perfil_B": perfil_b,
         })
 
     try:
@@ -210,9 +233,13 @@ def preparar(
 def main(argumentos: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--banco", type=Path, default=Path("pruebas/banco_preguntas.csv"))
-    parser.add_argument("--claude", type=Path, required=True)
-    parser.add_argument("--deepseek", type=Path, required=True)
-    parser.add_argument("--fuentes", type=Path, default=Path("fuentes"))
+    parser.add_argument("--claude-sim", type=Path, required=True)
+    parser.add_argument("--deepseek-sim", type=Path, required=True)
+    parser.add_argument(
+        "--fuentes",
+        type=Path,
+        default=Path("pruebas/datos_sinteticos/fuentes"),
+    )
     parser.add_argument(
         "--salida",
         type=Path,
@@ -227,8 +254,8 @@ def main(argumentos: list[str] | None = None) -> int:
     try:
         preparar(
             opciones.banco,
-            opciones.claude,
-            opciones.deepseek,
+            opciones.claude_sim,
+            opciones.deepseek_sim,
             opciones.fuentes,
             opciones.salida,
             opciones.clave,
