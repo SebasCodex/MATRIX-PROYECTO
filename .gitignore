@@ -16,4 +16,6 @@ __pycache__/
 *.csv
 !pruebas/**/sintetico*.csv
 !pruebas/banco_preguntas.csv
+!pruebas/respuestas_modelo_plantilla.csv
 !metricas/lotes.csv
+resultados_privados/
