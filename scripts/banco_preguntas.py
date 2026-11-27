@@ -43,7 +43,7 @@ def cargar_banco(ruta: Path) -> list[dict[str, str]]:
         raise ValueError(f"No existe el banco de preguntas: {ruta}")
     with ruta.open("r", encoding="utf-8-sig", newline="") as archivo:
         lector = csv.DictReader(archivo)
-        if lector.fieldnames != COLUMNAS_BANCO:
+        if lector.fieldnames not in (COLUMNAS_BANCO, COLUMNAS_BANCO + ["origen"]):
             raise ValueError(
                 "Columnas incompatibles en el banco; esperadas: "
                 + ", ".join(COLUMNAS_BANCO)
@@ -52,6 +52,12 @@ def cargar_banco(ruta: Path) -> list[dict[str, str]]:
     for numero_fila, fila in enumerate(filas, start=2):
         if None in fila or any(valor is None for valor in fila.values()):
             raise ValueError(f"Fila {numero_fila}: cantidad de columnas inválida.")
+        if "origen" not in fila:
+            fila["origen"] = ""
+        elif fila["origen"].strip() not in {"sintetico", "tecnico"}:
+            raise ValueError(
+                f"Fila {numero_fila}: origen debe ser `sintetico` o `tecnico`."
+            )
     if len(filas) != 30:
         raise ValueError(f"El banco debe tener 30 preguntas; tiene {len(filas)}.")
     ids = [fila["id"].strip() for fila in filas]

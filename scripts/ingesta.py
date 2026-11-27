@@ -9,15 +9,12 @@ import math
 import re
 import sys
 import time
-import urllib.error
-import urllib.request
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 from comun import campo_canonico, leer_markdown, normalizar, quitar_acentos
-from control_gasto import comprobar_tope_antes_de_llamada, gasto_acumulado
 from verificar_anonimizacion import claves_de_busqueda, leer_csv_privado
 from anonimizar import COLUMNAS_TABLA
 
@@ -47,21 +44,6 @@ def cargar_json(ruta: Path) -> dict[str, Any]:
     if not isinstance(valor, dict):
         raise ValueError(f"El archivo debe contener un objeto JSON: {ruta}")
     return valor
-
-
-def cargar_env(ruta: Path) -> dict[str, str]:
-    if not ruta.is_file():
-        raise ValueError(
-            f"No existe {ruta}; el modo real requiere claves y modelos en .env."
-        )
-    valores: dict[str, str] = {}
-    for linea in ruta.read_text(encoding="utf-8").splitlines():
-        linea = linea.strip()
-        if not linea or linea.startswith("#") or "=" not in linea:
-            continue
-        clave, valor = linea.split("=", 1)
-        valores[clave.strip()] = valor.strip().strip("\"'")
-    return valores
 
 
 def leer_fuentes(directorio: Path, max_reportes: int | None = None) -> list[dict[str, Any]]:
@@ -380,157 +362,6 @@ def leer_todas_las_paginas(wiki: Path) -> str:
     )
 
 
-def prompt_real(
-    esquema: str,
-    lote: list[dict[str, Any]],
-    existentes: str,
-) -> str:
-    reportes = "\n\n".join(
-        f"### {reporte['id']}\n{reporte['contenido']}"
-        for reporte in lote
-    )
-    return (
-        "Lee el esquema y los reportes anonimizados siguientes. Devuelve únicamente "
-        "JSON válido con la forma {\"pages\":[{\"filename\":\"falla-slug.md\","
-        "\"content\":\"contenido Markdown\"}]}. Solo incluye páginas Markdown nuevas "
-        "o actualizadas, no sobrescribas index.md ni log.md. Cada afirmación debe citar "
-        "solo reportes de este lote con [R-######]; usa «no registrado» si falta el dato. "
-        "No inventes frecuencias ni hechos. No incluyas datos personales.\n\n"
-        f"WIKI EXISTENTE:\n{existentes}\n\n"
-        f"ESQUEMA:\n{esquema}\n\nREPORTES ANONIMIZADOS:\n{reportes}"
-    )
-
-
-def llamada_anthropic(
-    api_key: str,
-    modelo: str,
-    esquema: str,
-    lote: list[dict[str, Any]],
-    existentes: str,
-    max_salida: int,
-) -> tuple[str, int, int]:
-    prompt = prompt_real(esquema, lote, existentes)
-    cuerpo = json.dumps({
-        "model": modelo,
-        "max_tokens": max_salida,
-        "system": esquema,
-        "messages": [{"role": "user", "content": prompt}],
-    }).encode("utf-8")
-    solicitud = urllib.request.Request(
-        "https://api.anthropic.com/v1/messages",
-        data=cuerpo,
-        headers={
-            "x-api-key": api_key,
-            "anthropic-version": "2023-06-01",
-            "content-type": "application/json",
-        },
-        method="POST",
-    )
-    with urllib.request.urlopen(solicitud, timeout=120) as respuesta:
-        datos = json.loads(respuesta.read().decode("utf-8"))
-    contenido = "\n".join(
-        bloque.get("text", "")
-        for bloque in datos.get("content", [])
-        if bloque.get("type") == "text"
-    )
-    uso = datos.get("usage", {})
-    return contenido, int(uso["input_tokens"]), int(uso["output_tokens"])
-
-
-def llamada_deepseek(
-    api_key: str,
-    modelo: str,
-    esquema: str,
-    lote: list[dict[str, Any]],
-    existentes: str,
-    max_salida: int,
-) -> tuple[str, int, int]:
-    prompt = prompt_real(esquema, lote, existentes)
-    cuerpo = json.dumps({
-        "model": modelo,
-        "max_tokens": max_salida,
-        "messages": [
-            {"role": "system", "content": esquema},
-            {"role": "user", "content": prompt},
-        ],
-        "response_format": {"type": "json_object"},
-    }).encode("utf-8")
-    solicitud = urllib.request.Request(
-        "https://api.deepseek.com/chat/completions",
-        data=cuerpo,
-        headers={
-            "Authorization": f"Bearer {api_key}",
-            "content-type": "application/json",
-        },
-        method="POST",
-    )
-    with urllib.request.urlopen(solicitud, timeout=120) as respuesta:
-        datos = json.loads(respuesta.read().decode("utf-8"))
-    contenido = datos["choices"][0]["message"]["content"]
-    uso = datos.get("usage", {})
-    return contenido, int(uso["prompt_tokens"]), int(uso["completion_tokens"])
-
-
-def analizar_respuesta_real(
-    contenido: str,
-    ids_lote: set[str],
-    modelo: str,
-) -> dict[str, str]:
-    datos = json.loads(contenido)
-    paginas = datos.get("pages")
-    if not isinstance(paginas, list):
-        raise ValueError("La respuesta del modelo no contiene una lista `pages`.")
-    resultado: dict[str, str] = {}
-    for pagina in paginas:
-        if not isinstance(pagina, dict):
-            raise ValueError("Página JSON inválida.")
-        nombre = pagina.get("filename")
-        texto = pagina.get("content")
-        if (
-            not isinstance(nombre, str)
-            or Path(nombre).name != nombre
-            or not nombre.endswith(".md")
-            or nombre in {"index.md", "log.md", "SIMULADO.md"}
-            or not re.fullmatch(r"[a-z0-9-]+\.md", nombre)
-        ):
-            raise ValueError(f"Nombre de página no permitido: {nombre!r}")
-        if not isinstance(texto, str):
-            raise ValueError(f"Contenido Markdown inválido para {nombre}.")
-        citas = set(REGEX_CITA.findall(texto))
-        if not citas:
-            raise ValueError(f"{nombre}: página factual sin citas.")
-        invalidas = citas - ids_lote
-        if invalidas:
-            raise ValueError(
-                f"{nombre}: citas fuera del lote: {', '.join(sorted(invalidas))}."
-            )
-        if nombre in resultado:
-            raise ValueError(f"Página duplicada en respuesta: {nombre}.")
-        texto = texto.lstrip()
-        if texto.startswith("---"):
-            partes = texto.split("---", 2)
-            if len(partes) != 3:
-                raise ValueError(f"{nombre}: front matter incompleto.")
-            metadatos = partes[1].strip().splitlines()
-            if "origen: real" not in metadatos:
-                raise ValueError(f"{nombre}: front matter inválido para una salida real.")
-            modelo_existente = next(
-                (linea.split(":", 1)[1].strip() for linea in metadatos if linea.startswith("modelo:")),
-                "",
-            )
-            if modelo_existente and modelo_existente != modelo:
-                raise ValueError(f"{nombre}: versión de modelo incompatible.")
-            if not modelo_existente:
-                metadatos.append(f"modelo: {modelo}")
-            texto = f"---\n{chr(10).join(metadatos)}\n---{partes[2]}"
-        else:
-            texto = (
-                f"---\ntipo: página\norigen: real\nmodelo: {modelo}\n---\n\n{texto}"
-            )
-        resultado[nombre] = texto
-    return resultado
-
-
 def guardar_registro(
     ruta: Path,
     fila: dict[str, Any],
@@ -665,139 +496,6 @@ def ejecutar_lote_simulado(
         })
 
 
-def ejecutar_lote_real(
-    lote: list[dict[str, Any]],
-    perfil: str,
-    wiki: Path,
-    registro_lotes: Path,
-    tarifas: dict[str, Any],
-    lote_id: int,
-    esquema: str,
-    env: dict[str, str],
-    limite: float,
-) -> None:
-    mapa = {
-        "claude": ("ANTHROPIC_API_KEY", "MODELO_CLAUDE"),
-        "deepseek": ("DEEPSEEK_API_KEY", "MODELO_DEEPSEEK"),
-    }
-    nombre_clave, nombre_modelo = mapa[perfil]
-    api_key = env[nombre_clave]
-    modelo = env[nombre_modelo]
-    tarifa = tarifas["perfiles"][perfil]
-    if tarifa.get("modelo") and tarifa["modelo"] != modelo:
-        raise ValueError(f"La tarifa configurada no corresponde al modelo {modelo}.")
-    existentes = leer_todas_las_paginas(wiki) if wiki.exists() else ""
-    entrada_estimada = estimar_tokens(
-        esquema + "\n" + prompt_real(esquema, lote, existentes)
-    )
-    max_salida = int(tarifas["maximo_salida_tokens_real_por_lote"])
-    comprobar_tope_antes_de_llamada(
-        perfil,
-        registro_lotes,
-        limite,
-        entrada_estimada,
-        max_salida,
-        tarifa,
-    )
-
-    inicio = time.perf_counter()
-    antes = {
-        ruta.relative_to(wiki).as_posix(): ruta.read_bytes()
-        for ruta in wiki.rglob("*")
-        if ruta.is_file()
-    } if wiki.exists() else {}
-    try:
-        if perfil == "claude":
-            contenido, tokens_entrada, tokens_salida = llamada_anthropic(
-                api_key, modelo, esquema, lote, existentes, max_salida
-            )
-        else:
-            contenido, tokens_entrada, tokens_salida = llamada_deepseek(
-                api_key, modelo, esquema, lote, existentes, max_salida
-            )
-        paginas = analizar_respuesta_real(
-            contenido,
-            {item["id"] for item in lote},
-            modelo,
-        )
-        costo = costo_usd(tokens_entrada, tokens_salida, tarifa)
-        marca = datetime.now(timezone.utc).isoformat(timespec="seconds")
-        actualizar_wiki(
-            wiki,
-            perfil,
-            "real",
-            lote_id,
-            paginas,
-            (
-                f"real; lote {lote_id:03d}; perfil {perfil}; versión {modelo}; "
-                f"reportes {', '.join(item['id'] for item in lote)}; "
-                f"tokens entrada/salida {tokens_entrada}/{tokens_salida}; "
-                f"costo USD {costo:.8f}"
-            ),
-            simulado=False,
-        )
-        error = ""
-    except Exception as excepcion:
-        tokens_entrada = tokens_salida = 0
-        costo = 0.0
-        error = f"{type(excepcion).__name__}: {excepcion}"
-        raise
-    finally:
-        duracion = time.perf_counter() - inicio
-        creados, modificados = archivos_modificados(antes, wiki)
-        guardar_registro(registro_lotes, {
-            "fecha_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-            "modo": "real",
-            "perfil": perfil,
-            "modelo": modelo,
-            "lote": f"{lote_id:03d}",
-            "reportes": ";".join(item["id"] for item in lote),
-            "tokens_entrada": tokens_entrada,
-            "tokens_salida": tokens_salida,
-            "costo_usd": f"{costo:.8f}",
-            "duracion_segundos": f"{duracion:.6f}",
-            "archivos_creados": ";".join(creados),
-            "archivos_modificados": ";".join(modificados),
-            "errores": error,
-        })
-    gasto = gasto_acumulado(registro_lotes, perfil)
-    if gasto >= limite * 0.8:
-        raise ValueError(
-            f"Umbral del 80% alcanzado para {perfil}: USD {gasto:.4f}; ingesta detenida."
-        )
-
-
-def preparar_configuracion_real(
-    env: dict[str, str],
-    perfiles: list[str],
-    tarifas: dict[str, Any],
-) -> dict[str, float]:
-    limites: dict[str, float] = {}
-    variables = {
-        "claude": ("ANTHROPIC_API_KEY", "MODELO_CLAUDE", "LIMITE_CLAUDE_USD"),
-        "deepseek": ("DEEPSEEK_API_KEY", "MODELO_DEEPSEEK", "LIMITE_DEEPSEEK_USD"),
-    }
-    for perfil in perfiles:
-        clave, modelo, limite = variables[perfil]
-        if not env.get(clave) or not env.get(modelo):
-            raise ValueError(
-                f"Modo real requiere {clave} y {modelo} definidos en .env."
-            )
-        limites[perfil] = float(env.get(limite, "0"))
-        if limites[perfil] <= 0:
-            raise ValueError(f"{limite} debe ser mayor que cero.")
-        tarifa = tarifas.get("perfiles", {}).get(perfil)
-        if not isinstance(tarifa, dict):
-            raise ValueError(f"Falta tarifa para {perfil}.")
-        if not tarifas.get("tarifas_real_verificadas"):
-            raise ValueError(
-                "Modo real detenido: config/tarifas.json marca tarifas no verificadas. "
-                "Verifica los precios oficiales y actualiza la configuración antes de "
-                "permitir cualquier llamada con costo."
-            )
-    return limites
-
-
 def ejecutar(
     fuentes: Path,
     privados: Path,
@@ -809,18 +507,18 @@ def ejecutar(
     perfiles: list[str],
     lote_tamano: int,
     max_reportes: int | None,
-    env_path: Path,
 ) -> int:
+    if modo == "real":
+        raise ValueError(
+            "El modo real está deshabilitado en este mockup. No se leyeron claves, "
+            "no se procesaron reportes ni se hicieron llamadas de red."
+        )
     if lote_tamano < 1:
         raise ValueError("El tamaño del lote debe ser positivo.")
-    if perfiles != ["claude", "deepseek"] and modo == "real":
-        raise ValueError("El modo real requiere ambos perfiles para mantener la comparación.")
     if modo == "simulado":
         perfiles_modo = [
             f"{perfil}-sim" for perfil in perfiles
         ]
-    else:
-        perfiles_modo = perfiles
 
     from verificar_esquema import verificar as verificar_esquema
 
@@ -831,12 +529,6 @@ def ejecutar(
     reportes = leer_fuentes(fuentes, max_reportes)
     validar_fuentes_anonimizadas(fuentes, privados, reportes)
 
-    env: dict[str, str] = {}
-    limites: dict[str, float] = {}
-    if modo == "real":
-        env = cargar_env(env_path)
-        limites = preparar_configuracion_real(env, perfiles_modo, tarifas)
-
     lotes = [
         reportes[inicio:inicio + lote_tamano]
         for inicio in range(0, len(reportes), lote_tamano)
@@ -844,24 +536,15 @@ def ejecutar(
     salidas = {
         "claude-sim": "wiki-claude",
         "deepseek-sim": "wiki-deepseek",
-        "claude": "wiki-claude",
-        "deepseek": "wiki-deepseek",
     }
     tarifas_perfiles = tarifas["perfiles"]
     for numero_lote, lote in enumerate(lotes, start=1):
         for perfil in perfiles_modo:
             wiki = salida_raiz / salidas[perfil]
-            if modo == "simulado":
-                ejecutar_lote_simulado(
-                    lote, reportes, perfil, wiki, registro_lotes,
-                    tarifas_perfiles[perfil], numero_lote, esquema,
-                )
-            else:
-                ejecutar_lote_real(
-                    lote, perfil, wiki, registro_lotes,
-                    tarifas_perfiles[perfil], numero_lote, esquema,
-                    env, limites[perfil],
-                )
+            ejecutar_lote_simulado(
+                lote, reportes, perfil, wiki, registro_lotes,
+                tarifas_perfiles[perfil], numero_lote, esquema,
+            )
             print(
                 f"Lote {numero_lote}/{len(lotes)} {perfil}: "
                 f"{len(lote)} reportes; modo={modo}."
@@ -890,7 +573,6 @@ def main(argumentos: list[str] | None = None) -> int:
     )
     parser.add_argument("--lote", type=int, default=10)
     parser.add_argument("--max-reportes", type=int)
-    parser.add_argument("--env", type=Path, default=Path(".env"))
     opciones = parser.parse_args(argumentos)
     if len(set(opciones.perfiles)) != len(opciones.perfiles):
         parser.error("--perfiles no debe repetir valores.")
@@ -906,14 +588,12 @@ def main(argumentos: list[str] | None = None) -> int:
             opciones.perfiles,
             opciones.lote,
             opciones.max_reportes,
-            opciones.env,
         )
     except (
         OSError,
         ValueError,
         KeyError,
         json.JSONDecodeError,
-        urllib.error.URLError,
         UnicodeError,
         csv.Error,
     ) as error:

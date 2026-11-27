@@ -1,130 +1,89 @@
-"""Revela la asignación y resume calificaciones humanas tras completar toda la hoja."""
+"""Comprueba la hoja sintética sin calcular ni revelar calificaciones."""
 
 from __future__ import annotations
 
 import argparse
 import csv
 import sys
-from collections import Counter
 from pathlib import Path
 
 from preparar_consulta_ciega import (
-    COLUMNAS_CLAVE,
     COLUMNAS_PRESENTACION,
-    MODELOS,
     ids_de_fuentes,
     validar_citas,
 )
 
 
-CALIFICACIONES = {"Acierto", "Sirve", "No sirve"}
-COLUMNAS_RESUMEN = [
-    "modelo",
-    "Acierto",
-    "Sirve",
-    "No sirve",
-    "afirmaciones_inventadas",
-    "citas_validas",
-]
+COLUMNAS_EVALUACION = (
+    "calificacion_A",
+    "calificacion_B",
+    "afirmaciones_inventadas_A",
+    "afirmaciones_inventadas_B",
+    "comentario",
+)
 
 
-def leer_csv(ruta: Path, columnas: list[str]) -> list[dict[str, str]]:
-    if not ruta.is_file():
-        raise ValueError(f"No existe el archivo requerido: {ruta}")
-    with ruta.open("r", encoding="utf-8-sig", newline="") as archivo:
-        lector = csv.DictReader(archivo)
-        if lector.fieldnames != columnas:
-            raise ValueError(
-                f"{ruta}: encabezado incompatible; esperado: {', '.join(columnas)}."
-            )
-        return list(lector)
-
-
-def resumir(
+def revisar_presentacion(
     presentacion_path: Path,
-    clave_path: Path,
     fuentes_path: Path,
-) -> tuple[list[dict[str, str]], dict[str, Counter[str]]]:
-    presentacion = leer_csv(presentacion_path, COLUMNAS_PRESENTACION)
-    clave = leer_csv(clave_path, COLUMNAS_CLAVE)
-    preguntas = {fila["id"] for fila in presentacion}
-    if len(presentacion) != 30 or len(preguntas) != 30:
+) -> tuple[int, int]:
+    if not presentacion_path.is_file():
+        raise ValueError(f"No existe el archivo requerido: {presentacion_path}")
+    with presentacion_path.open("r", encoding="utf-8-sig", newline="") as archivo:
+        lector = csv.DictReader(archivo)
+        if lector.fieldnames != COLUMNAS_PRESENTACION:
+            raise ValueError(
+                f"{presentacion_path}: encabezado incompatible; esperado: "
+                f"{', '.join(COLUMNAS_PRESENTACION)}."
+            )
+        filas = list(lector)
+
+    ids = {fila["id"] for fila in filas}
+    if len(filas) != 30 or len(ids) != 30:
         raise ValueError("La presentación debe contener exactamente 30 preguntas únicas.")
-    if {fila["id"] for fila in clave} != preguntas or len(clave) != len(presentacion):
-        raise ValueError("La clave de asignación no coincide con la presentación.")
-    mapa = {fila["id"]: fila for fila in clave}
+
     fuentes = ids_de_fuentes(fuentes_path)
-    conteos: dict[str, Counter[str]] = {
-        modelo: Counter({
-            "Acierto": 0,
-            "Sirve": 0,
-            "No sirve": 0,
-            "afirmaciones_inventadas": 0,
-            "citas_validas": 0,
-        })
-        for modelo in MODELOS
-    }
-    for fila in presentacion:
-        id_pregunta = fila["id"]
-        asignacion = mapa[id_pregunta]
-        if {asignacion["modelo_A"], asignacion["modelo_B"]} != set(MODELOS):
-            raise ValueError(f"{id_pregunta}: asignación de modelos inválida.")
+    total_citas = 0
+    for fila in filas:
+        if fila["modo"].strip() != "simulado":
+            raise ValueError("Solo se permite revisar una presentación modo=simulado.")
+        pendientes = [
+            columna for columna in COLUMNAS_EVALUACION
+            if fila[columna].strip()
+        ]
+        if pendientes:
+            raise ValueError(
+                f"{fila['id']}: la evaluación debe permanecer vacía; "
+                "no se calculan métricas ni se revela la asignación."
+            )
         for lado in ("A", "B"):
-            modelo = asignacion[f"modelo_{lado}"]
-            calificacion = fila[f"calificacion_{lado}"].strip()
-            if calificacion not in CALIFICACIONES:
-                raise ValueError(
-                    f"{id_pregunta}: calificacion_{lado} debe ser "
-                    f"Acierto, Sirve o No sirve."
-                )
-            try:
-                inventadas = int(fila[f"afirmaciones_inventadas_{lado}"])
-            except ValueError as error:
-                raise ValueError(
-                    f"{id_pregunta}: complete el conteo de afirmaciones inventadas "
-                    f"para {lado}."
-                ) from error
-            if inventadas < 0:
-                raise ValueError("El conteo de afirmaciones inventadas no puede ser negativo.")
-            citas = validar_citas(
+            total_citas += validar_citas(
                 fila[f"respuesta_{lado}"],
                 fuentes,
-                f"{id_pregunta}/{lado}",
+                f"{fila['id']}/{lado}",
             )
-            conteos[modelo][calificacion] += 1
-            conteos[modelo]["afirmaciones_inventadas"] += inventadas
-            conteos[modelo]["citas_validas"] += citas
-    resumen = [
-        {
-            "modelo": modelo,
-            **{
-                campo: str(conteos[modelo][campo])
-                for campo in COLUMNAS_RESUMEN[1:]
-            },
-        }
-        for modelo in MODELOS
-    ]
-    return resumen, conteos
+    return len(filas), total_citas
 
 
-def escribir_informe(ruta: Path, filas: list[dict[str, str]]) -> None:
-    ruta.parent.mkdir(parents=True, exist_ok=True)
+def escribir_informe(ruta: Path, preguntas: int, citas: int) -> None:
     lineas = [
-        "# Resumen de consulta ciega",
+        "# Estado de consulta ciega sintética",
         "",
-        "Asignación revelada después de completar las calificaciones humanas.",
-        "Las calificaciones e invenciones son conteos ingresados por el evaluador; "
-        "no se generan inferencias automáticas de calidad.",
+        "Estado: pendiente de preguntas, respuestas y evaluación humanas.",
         "",
-        "| Modelo | Acierto | Sirve | No sirve | Afirmaciones inventadas (evaluador) | Citas verificadas |",
-        "|---|---:|---:|---:|---:|---:|",
+        "La hoja comprobada contiene únicamente material sintético. Las salidas "
+        "deterministas de prueba no son respuestas de Claude ni DeepSeek.",
+        "No se calcularon calificaciones, invenciones, métricas de calidad ni "
+        "recomendación de modelo. La asignación A/B permanece sin revelar.",
+        "",
+        f"- Filas sintéticas comprobadas: {preguntas}",
+        f"- Citas con formato y reporte existente: {citas}",
+        "- Evaluación humana: pendiente",
+        "- Resultados de modelos reales: no disponibles",
+        "",
     ]
-    lineas.extend(
-        "| {modelo} | {Acierto} | {Sirve} | {No sirve} | "
-        "{afirmaciones_inventadas} | {citas_validas} |".format(**fila)
-        for fila in filas
-    )
-    ruta.write_text("\n".join(lineas) + "\n", encoding="utf-8")
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    ruta.write_text("\n".join(lineas), encoding="utf-8")
 
 
 def main(argumentos: list[str] | None = None) -> int:
@@ -135,31 +94,34 @@ def main(argumentos: list[str] | None = None) -> int:
         default=Path("resultados_privados/presentacion_ciega.csv"),
     )
     parser.add_argument(
-        "--clave",
+        "--fuentes",
         type=Path,
-        default=Path("datos_privados/asignacion_ciega.csv"),
+        default=Path("pruebas/datos_sinteticos/fuentes"),
     )
-    parser.add_argument("--fuentes", type=Path, default=Path("fuentes"))
     parser.add_argument(
         "--salida",
         type=Path,
-        default=Path("resultados_privados/resumen_ciego.md"),
+        default=Path("resultados_privados/estado_consulta_ciega.md"),
     )
     opciones = parser.parse_args(argumentos)
     try:
         if "resultados_privados" not in {
             parte.lower() for parte in opciones.salida.resolve().parts
         }:
-            raise ValueError("El resumen debe guardarse dentro de resultados_privados/.")
-        filas, _ = resumir(opciones.presentacion, opciones.clave, opciones.fuentes)
-        escribir_informe(opciones.salida, filas)
-        print(f"Resumen posterior a calificación guardado en: {opciones.salida}")
-        for fila in filas:
-            print(
-                f"{fila['modelo']}: Acierto={fila['Acierto']}, Sirve={fila['Sirve']}, "
-                f"No sirve={fila['No sirve']}, inventadas="
-                f"{fila['afirmaciones_inventadas']}, citas={fila['citas_validas']}."
-            )
+            raise ValueError("El informe debe guardarse dentro de resultados_privados/.")
+        preguntas, citas = revisar_presentacion(
+            opciones.presentacion,
+            opciones.fuentes,
+        )
+        escribir_informe(opciones.salida, preguntas, citas)
+        print(
+            f"Presentación comprobada: {preguntas} filas sintéticas; "
+            f"{citas} citas verificadas."
+        )
+        print(
+            "Evaluación y resultados reales pendientes; no se calcularon métricas "
+            "ni se reveló la asignación."
+        )
         return 0
     except (OSError, ValueError, UnicodeError, csv.Error) as error:
         print(f"Error: {error}", file=sys.stderr)
