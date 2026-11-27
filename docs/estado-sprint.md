@@ -1,0 +1,32 @@
+# Estado del Sprint 1
+
+Auditoría realizada el 2026-11-27 antes de continuar la implementación. No se
+inspeccionaron archivos dentro de `raw/`, `fuentes/` ni `datos_privados/`.
+
+| Tarea | Estado | Evidencia | Qué falta |
+|---|---|---|---|
+| T01 Limpieza | hecha | Commits A/B/C `8c8e572`, `3c7c330`, `6f2bad8`; prueba de 100 reportes con 1967 campos, 0 perdidos y 87.4% estimado. | Integrar el flujo con la capa de fuentes anonimizadas, conservando el paso de limpieza intermedio. |
+| T02 Anonimización | simulada | Commits A/B/C `e588f56`, `b99e86b`, `2613104`; optimización `64d0b4d`; 10 reportes sintéticos anonimizados, cero coincidencias y 10 reversiones correctas. | Repetir validación con los 10 reportes reales completos cuando Coordinación los entregue. |
+| T03 Esquema | pendiente | No existe `esquema/`. | Crear `CLAUDE.md` y `AGENTS.md` idénticos, verificador y prueba con 5 fuentes anonimizadas. |
+| T04 Ingesta dual | pendiente | No existe `scripts/ingesta.py`; no hay wikis ni perfiles de proveedor. | Implementar flujo común simulado y modo real protegido por configuración; probar 5 reportes por perfil. |
+| T05 Piloto | pendiente | No existen `wiki-claude/`, `wiki-deepseek/` ni registro de lotes. | Ejecutar 100 fuentes anonimizadas en 10 lotes por perfil, registrar métricas y aplicar límites de gasto en modo real. En esta entrega, modo simulado. |
+| T06 Revisión | pendiente | No existe `scripts/verificar_wiki.py` ni informes de revisión. | Comprobar citas, enlaces, fuentes y páginas huérfanas en ambas wikis; documentar revisión humana/real pendiente. |
+| T07 Banco de preguntas | pendiente | No hay plantilla ni verificador de frecuencias. | Crear plantilla vacía con 30 espacios categorizados; el técnico debe redactar las preguntas y respuestas. |
+| T08 Consulta ciega | pendiente | No existe script ni hoja de calificación. | Generar presentación A/B reproducible y hoja; técnico debe calificar. No fabricar métricas de calidad. |
+| T09 Comparación | pendiente | No existe informe calculado. | Generar comparación desde registros; no recomendar modelo con mediciones simuladas. |
+| T10 Obsidian | pendiente | No existen carpetas wiki ni instrucciones para abrir bóvedas. | Documentar uso y solicitar a una persona la captura de Obsidian. |
+| T11 Documentación y entrega | parcial | Existe README y `requirements.txt`; `.env.example`, `.venv/` y `scripts/entrega.sh` no existen. | Completar preparación desde cero, configuración simulada/real, artefactos automáticos y validación de entrega. |
+
+## Auditoría inicial
+
+- Rama `main`, commit inicial de auditoría `64d0b4d`; árbol de trabajo limpio.
+- Ramas existentes: `main`, `feature/T01-limpieza`; `feature/T02-anonimizacion`
+  existe en remoto.
+- Python 3.10.11 y Git 2.51.0.windows.1 disponibles.
+- La suite existente pasó: 2 pruebas, `OK`. Los comandos `--help` de limpieza,
+  anonimización y verificación respondieron correctamente.
+- `.gitignore` excluye `.env`, `raw/`, `fuentes/`, `limpio/`, `datos_privados/`,
+  `node_modules/` y `*.bundle`, pero aún no excluye `.venv/` de forma explícita.
+- La exportación de RP-TECH y las claves de API no están disponibles. El alcance
+  siguiente se limita a fuentes sintéticas y modo simulado; no se hacen llamadas
+  de red ni se presentan métricas simuladas como resultados reales.

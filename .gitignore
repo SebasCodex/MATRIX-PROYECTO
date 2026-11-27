@@ -1,9 +1,12 @@
 .env
 .env.*
+!.env.example
+.venv/
 raw/
 limpio/
 fuentes/
 datos_privados/
+datos_privados/tabla_codigos.csv
 node_modules/
 __pycache__/
 *.py[cod]
