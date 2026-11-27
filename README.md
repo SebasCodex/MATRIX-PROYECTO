@@ -60,6 +60,19 @@ Para generar manualmente 100 filas sintéticas:
 python pruebas/generar_datos_prueba.py --salida $env:TEMP\exportacion_sintetica.xlsx --cantidad 100
 ```
 
+## Esquema para agentes
+
+Las reglas de escritura, citas y privacidad están en `esquema/CLAUDE.md` y
+`esquema/AGENTS.md`. Deben ser idénticos para que ambos perfiles reciban el mismo esquema.
+Verifíquelo antes de una ingesta:
+
+```powershell
+python scripts/verificar_esquema.py
+```
+
+La ingesta debe recibir únicamente Markdown anonimizados de `fuentes/`; no debe leer
+`raw/`, `limpio/` ni `datos_privados/`.
+
 ## Privacidad y entrega
 
 `datos_privados/tabla_codigos.csv` mantiene los códigos entre exportaciones y

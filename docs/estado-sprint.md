@@ -7,7 +7,7 @@ inspeccionaron archivos dentro de `raw/`, `fuentes/` ni `datos_privados/`.
 |---|---|---|---|
 | T01 Limpieza | hecha | Commits A/B/C `8c8e572`, `3c7c330`, `6f2bad8`; prueba de 100 reportes con 1967 campos, 0 perdidos y 87.4% estimado. | Integrar el flujo con la capa de fuentes anonimizadas, conservando el paso de limpieza intermedio. |
 | T02 Anonimización | simulada | Commits A/B/C `e588f56`, `b99e86b`, `2613104`; optimización `64d0b4d`; 10 reportes sintéticos anonimizados, cero coincidencias y 10 reversiones correctas. | Repetir validación con los 10 reportes reales completos cuando Coordinación los entregue. |
-| T03 Esquema | pendiente | No existe `esquema/`. | Crear `CLAUDE.md` y `AGENTS.md` idénticos, verificador y prueba con 5 fuentes anonimizadas. |
+| T03 Esquema | parcial | Commits A/B `1790789`, `abac3d5`; `esquema/CLAUDE.md`, `esquema/AGENTS.md`, `scripts/verificar_esquema.py`; verificación byte a byte y 4 pruebas `OK`. | Completar prueba de ingesta efectiva con 5 fuentes anonimizadas antes del resto del piloto (T04). |
 | T04 Ingesta dual | pendiente | No existe `scripts/ingesta.py`; no hay wikis ni perfiles de proveedor. | Implementar flujo común simulado y modo real protegido por configuración; probar 5 reportes por perfil. |
 | T05 Piloto | pendiente | No existen `wiki-claude/`, `wiki-deepseek/` ni registro de lotes. | Ejecutar 100 fuentes anonimizadas en 10 lotes por perfil, registrar métricas y aplicar límites de gasto en modo real. En esta entrega, modo simulado. |
 | T06 Revisión | pendiente | No existe `scripts/verificar_wiki.py` ni informes de revisión. | Comprobar citas, enlaces, fuentes y páginas huérfanas en ambas wikis; documentar revisión humana/real pendiente. |
