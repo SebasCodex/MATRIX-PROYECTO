@@ -73,6 +73,33 @@ python scripts/verificar_esquema.py
 La ingesta debe recibir únicamente Markdown anonimizados de `fuentes/`; no debe leer
 `raw/`, `limpio/` ni `datos_privados/`.
 
+## Ingesta dual (modo simulado predeterminado)
+
+Al recibir fuentes anonimizadas y su tabla local de códigos, el flujo determinista de
+prueba se ejecuta con ambos perfiles, sin conexión ni claves:
+
+```powershell
+python scripts/ingesta.py --modo simulado --perfiles claude deepseek --lote 10 --max-reportes 5
+```
+
+El ejemplo limita el conjunto a cinco reportes para validar el esquema antes del piloto.
+El proceso escribe `wiki-claude/`, `wiki-deepseek/` y `metricas/lotes.csv`. La versión se
+marca `claude-sim` o `deepseek-sim`; tokens se estiman con caracteres/4 y costos se
+calculan usando tarifas ilustrativas, no oficiales. Todas las páginas simuladas incluyen
+`origen: simulado` y cada wiki tiene `SIMULADO.md`.
+
+El modo real permanece bloqueado hasta disponer de claves, versión exacta de cada modelo y
+tarifas verificadas oficialmente. Solo entonces, con autorización de Coordinación, se
+configura `.env` a partir de `.env.example` y se ejecuta:
+
+```powershell
+python scripts/ingesta.py --modo real --perfiles claude deepseek --lote 10
+```
+
+El modo real comprueba el gasto máximo previsto de cada lote y se detiene antes de la API
+si alcanzar ese lote podría llegar al 80% del límite. Ninguna clave debe pegarse en la
+terminal compartida, documentación o control de versiones.
+
 ## Privacidad y entrega
 
 `datos_privados/tabla_codigos.csv` mantiene los códigos entre exportaciones y
