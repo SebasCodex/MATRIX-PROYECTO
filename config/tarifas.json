@@ -1,5 +1,5 @@
 {
-  "nota": "Tarifas ilustrativas para probar la fórmula. No son tarifas oficiales y deben verificarse en las páginas oficiales antes de activar el modo real.",
+  "nota": "TARIFAS DE EJEMPLO, verificar en la página oficial antes de usar en modo real",
   "tarifas_real_verificadas": false,
   "fuentes_oficiales_verificadas": [],
   "maximo_salida_tokens_real_por_lote": 4000,
