@@ -88,17 +88,17 @@ marca `claude-sim` o `deepseek-sim`; tokens se estiman con caracteres/4 y costos
 calculan usando tarifas ilustrativas, no oficiales. Todas las páginas simuladas incluyen
 `origen: simulado` y cada wiki tiene `SIMULADO.md`.
 
-El modo real permanece bloqueado hasta disponer de claves, versión exacta de cada modelo y
-tarifas verificadas oficialmente. Solo entonces, con autorización de Coordinación, se
-configura `.env` a partir de `.env.example` y se ejecuta:
+El modo real está deshabilitado: `scripts/ingesta.py --modo real` termina con error antes
+de leer datos, claves o realizar conexiones. No ejecutar con credenciales reales. La
+configuración del modo real requiere una implementación y autorización posteriores.
 
 ```powershell
-python scripts/ingesta.py --modo real --perfiles claude deepseek --lote 10
+python scripts/ingesta.py --modo real
 ```
 
-El modo real comprueba el gasto máximo previsto de cada lote y se detiene antes de la API
-si alcanzar ese lote podría llegar al 80% del límite. Ninguna clave debe pegarse en la
-terminal compartida, documentación o control de versiones.
+La nota de `config/tarifas.json` es obligatoria: sus tarifas son de ejemplo y no se usan
+para representar costos reales. Ninguna clave debe pegarse en la terminal compartida,
+documentación o control de versiones.
 
 Para ejecutar el piloto simulado de 100 reportes, primero limpia y anonimiza la
 exportación; después pasa solamente `fuentes/` al ingestor:
@@ -144,32 +144,28 @@ python scripts/verificar_frecuencias.py --banco pruebas/banco_preguntas.csv --fu
 La verificación cuenta cada reporte una vez por coincidencia exacta normalizada. Un banco
 incompleto termina con código `2`; un conteo o respaldo incorrecto, con código `1`.
 
-Para T08, cree una copia por perfil de `pruebas/respuestas_modelo_plantilla.csv` y
-complétela con respuestas obtenidas de ambas wikis usando el mismo banco. MATRIX no
-consulta modelos automáticamente en estos pasos. Prepare el orden ciego con:
+Para demostrar el flujo T08 sin usar modelos reales, genere respuestas deterministas solo
+desde los fixtures sintéticos. Estas respuestas no representan a Claude ni DeepSeek y no
+son evidencia de calidad:
 
 ```powershell
 New-Item -ItemType Directory -Force resultados_privados | Out-Null
-Copy-Item pruebas\respuestas_modelo_plantilla.csv resultados_privados\respuestas_claude.csv
-Copy-Item pruebas\respuestas_modelo_plantilla.csv resultados_privados\respuestas_deepseek.csv
-python scripts/preparar_consulta_ciega.py --claude resultados_privados/respuestas_claude.csv --deepseek resultados_privados/respuestas_deepseek.csv --fuentes fuentes
+python scripts/generar_datos_sinteticos.py
+python scripts/generar_respuestas_sinteticas.py
+python scripts/preparar_consulta_ciega.py --banco pruebas\datos_sinteticos\banco_sintetico.csv --claude-sim resultados_privados\respuestas_claude_sim.csv --deepseek-sim resultados_privados\respuestas_deepseek_sim.csv --fuentes pruebas\datos_sinteticos\fuentes
+python scripts/resumir_consulta_ciega.py --presentacion resultados_privados\presentacion_ciega.csv --fuentes pruebas\datos_sinteticos\fuentes
 ```
 
-El script exige citas existentes, distribuye 15 respuestas de cada perfil en cada lado y
-guarda la asignación solo en `datos_privados/asignacion_ciega.csv`. La hoja
-`resultados_privados/presentacion_ciega.csv` omite las respuestas esperadas y contiene
-campos para `Acierto`, `Sirve` o `No sirve`, más el conteo de afirmaciones inventadas que
-debe ingresar el evaluador. Después de completar todas las calificaciones y conteos:
+El flujo exige 30 preguntas sintéticas, citas existentes y perfiles etiquetados como
+simulados; oculta la identidad en A/B y guarda la asignación solo en
+`datos_privados/asignacion_ciega.csv`. La hoja conserva vacíos todos los campos de
+calificación y afirmaciones inventadas. El verificador final comprueba el modo y las citas,
+pero no acepta evaluaciones, no revela la asignación y no calcula métricas de calidad.
 
-```powershell
-python scripts/resumir_consulta_ciega.py --presentacion resultados_privados/presentacion_ciega.csv --clave datos_privados/asignacion_ciega.csv --fuentes fuentes
-```
-
-El resumen revela la asignación solo después de comprobar que toda la hoja fue calificada.
-Las citas se validan mecánicamente contra los nombres de fuentes; determinar invenciones y
-calidad requiere evaluación humana. Las entradas y salidas de la evaluación quedan en
-carpetas locales ignoradas por Git. Sin preguntas del técnico, respuestas de los perfiles
-y calificación humana no se pueden reportar resultados T08 ni recomendar un modelo.
+`pruebas/banco_preguntas.csv` sigue vacío hasta que un técnico escriba las preguntas y
+respuestas reales. T08 queda parcial: requiere preguntas del técnico, respuestas reales
+obtenidas de ambas wikis y evaluación ciega humana. No se generaron puntuaciones ni se
+recomienda un modelo.
 
 ## Privacidad y entrega
 
