@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from comun import campo_canonico, leer_markdown, normalizar, quitar_acentos
+from control_gasto import comprobar_tope_antes_de_llamada, gasto_acumulado
 from verificar_anonimizacion import claves_de_busqueda, leer_csv_privado
 from anonimizar import COLUMNAS_TABLA
 
@@ -530,42 +531,6 @@ def analizar_respuesta_real(
     return resultado
 
 
-def cargar_gasto_real(registro: Path, perfil: str) -> float:
-    if not registro.is_file():
-        return 0.0
-    with registro.open("r", encoding="utf-8", newline="") as archivo:
-        lector = csv.DictReader(archivo)
-        if lector.fieldnames != COLUMNAS_LOTES:
-            raise ValueError(f"Formato de CSV de lotes incompatible: {registro}")
-        return sum(
-            float(fila["costo_usd"])
-            for fila in lector
-            if fila["modo"] == "real" and fila["perfil"] == perfil
-        )
-
-
-def comprobar_tope_antes_de_llamada(
-    perfil: str,
-    registro: Path,
-    limite: float,
-    entrada_estimada: int,
-    tarifa: dict[str, Any],
-    max_salida: int,
-) -> None:
-    gasto = cargar_gasto_real(registro, perfil)
-    techo = limite * 0.8
-    costo_maximo_lote = costo_usd(entrada_estimada, max_salida, tarifa)
-    print(
-        f"Previsión antes de API {perfil}: lote hasta USD {costo_maximo_lote:.6f}; "
-        f"acumulado USD {gasto:.6f}; umbral de parada USD {techo:.2f}."
-    )
-    if gasto + costo_maximo_lote >= techo:
-        raise ValueError(
-            f"Se detiene antes de la llamada: el máximo estimado alcanzaría el 80% "
-            f"del límite de {perfil}."
-        )
-
-
 def guardar_registro(
     ruta: Path,
     fila: dict[str, Any],
@@ -727,7 +692,12 @@ def ejecutar_lote_real(
     )
     max_salida = int(tarifas["maximo_salida_tokens_real_por_lote"])
     comprobar_tope_antes_de_llamada(
-        perfil, registro_lotes, limite, entrada_estimada, tarifa, max_salida
+        perfil,
+        registro_lotes,
+        limite,
+        entrada_estimada,
+        max_salida,
+        tarifa,
     )
 
     inicio = time.perf_counter()
@@ -790,7 +760,7 @@ def ejecutar_lote_real(
             "archivos_modificados": ";".join(modificados),
             "errores": error,
         })
-    gasto = cargar_gasto_real(registro_lotes, perfil)
+    gasto = gasto_acumulado(registro_lotes, perfil)
     if gasto >= limite * 0.8:
         raise ValueError(
             f"Umbral del 80% alcanzado para {perfil}: USD {gasto:.4f}; ingesta detenida."
