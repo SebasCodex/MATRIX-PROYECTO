@@ -23,6 +23,7 @@ def crear_fuentes(directorio: Path) -> None:
     for numero, motivo in ((1, "Falla ficticia A"), (2, "Falla ficticia B")):
         (directorio / f"R-{numero:06d}.md").write_text(
             "# Reporte sintético\n"
+            "- **origen**: sintetico\n"
             f"- **Número de reporte**: R-{numero:06d}\n"
             "- **Equipo (modelo)**: Bomba sintética MX-200\n"
             f"- **Motivo**: {motivo}\n"
@@ -40,7 +41,10 @@ def crear_banco_completo(destino: Path, conteo: int = 2) -> None:
         + ["repuestos"] * 4
     )
     with destino.open("w", encoding="utf-8", newline="") as archivo:
-        escritor = csv.DictWriter(archivo, fieldnames=COLUMNAS_BANCO)
+        escritor = csv.DictWriter(
+            archivo,
+            fieldnames=COLUMNAS_BANCO + ["origen"],
+        )
         escritor.writeheader()
         for numero, categoria in enumerate(categorias, start=1):
             fila = {
@@ -56,6 +60,7 @@ def crear_banco_completo(destino: Path, conteo: int = 2) -> None:
                     "Bomba sintética MX-200" if categoria == "frecuencia" else ""
                 ),
                 "conteo_esperado": str(conteo) if categoria == "frecuencia" else "",
+                "origen": "sintetico",
             }
             escritor.writerow(fila)
 
