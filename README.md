@@ -128,6 +128,31 @@ citas, citas a reportes inexistentes o páginas huérfanas. La ausencia de una c
 procedimiento y conclusión se informa por separado y no se infiere de otros campos. Esta
 comprobación automática no sustituye la revisión técnica de una persona.
 
+## Comparación de perfiles
+
+Después de una corrida de ingesta, genere el informe comparativo a partir de
+`metricas/lotes.csv`:
+
+```powershell
+python scripts/comparar.py
+```
+
+Los valores predeterminados son `--registro metricas/lotes.csv`, `--tarifas
+config/tarifas.json`, `--calidad metricas/calidad_t08.json` y `--salida
+docs/comparacion.md`. El informe agrupa por perfil y muestra tokens y USD por reporte, costo
+total, duración media, errores, archivos creados y modificados, y la paridad de IDs de reportes
+por lote. Las métricas estructurales se delegan en `verificar_wiki.analizar_wiki`; si no hay
+`fuentes/`, cada celda indica `not available` y no se completa con ceros.
+
+Solo se emite una recomendación si todas las filas tienen `modo=real`,
+`tarifas_real_verificadas` es `true` en `config/tarifas.json` y existen resultados T08 en
+`metricas/calidad_t08.json`. Mientras falte cualquiera de esas tres entradas, el veredicto queda
+bloqueado y las nombra una por una; el informe no ordena ni declara superior a un modelo. Los
+códigos de salida son `0` si el informe se escribió, `3` si el veredicto está bloqueado y se usó
+`--exigir-recomendacion`, `4` si el archivo de registros falta, está vacío o no se puede leer, y
+`5` si falta una columna requerida (el mensaje la nombra). El archivo de registros y las carpetas
+`wiki-*` nunca se modifican.
+
 ## Privacidad y entrega
 
 `datos_privados/tabla_codigos.csv` mantiene los códigos entre exportaciones y
