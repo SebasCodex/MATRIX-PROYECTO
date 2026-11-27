@@ -1,0 +1,28 @@
+{
+  "nota": "Tarifas ilustrativas para probar la fórmula. No son tarifas oficiales y deben verificarse en las páginas oficiales antes de activar el modo real.",
+  "tarifas_real_verificadas": false,
+  "fuentes_oficiales_verificadas": [],
+  "maximo_salida_tokens_real_por_lote": 4000,
+  "perfiles": {
+    "claude-sim": {
+      "modelo": "claude-sim",
+      "entrada_usd_por_millon_tokens": 3.0,
+      "salida_usd_por_millon_tokens": 15.0
+    },
+    "deepseek-sim": {
+      "modelo": "deepseek-sim",
+      "entrada_usd_por_millon_tokens": 0.28,
+      "salida_usd_por_millon_tokens": 0.42
+    },
+    "claude": {
+      "modelo": "",
+      "entrada_usd_por_millon_tokens": 3.0,
+      "salida_usd_por_millon_tokens": 15.0
+    },
+    "deepseek": {
+      "modelo": "",
+      "entrada_usd_por_millon_tokens": 0.28,
+      "salida_usd_por_millon_tokens": 0.42
+    }
+  }
+}
