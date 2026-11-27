@@ -118,11 +118,11 @@ class PruebasIngesta(unittest.TestCase):
                 "--salida-raiz", str(base / "real"),
                 "--registro-lotes", str(base / "real.csv"),
                 "--modo", "real",
-                "--env", str(base / "no_existe.env"),
                 cwd=base,
             )
             self.assertEqual(resultado_real.returncode, 1)
-            self.assertIn("no_existe.env", resultado_real.stderr)
+            self.assertIn("modo real está deshabilitado", resultado_real.stderr)
+            self.assertFalse((base / "real.csv").exists())
 
 
 if __name__ == "__main__":
