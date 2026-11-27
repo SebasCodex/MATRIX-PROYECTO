@@ -15,7 +15,7 @@ inspeccionaron archivos dentro de `raw/`, `fuentes/` ni `datos_privados/`.
 | T08 Consulta ciega | pendiente | No existe script ni hoja de calificación. | Generar presentación A/B reproducible y hoja; técnico debe calificar. No fabricar métricas de calidad. |
 | T09 Comparación | pendiente | No existe informe calculado. | Generar comparación desde registros; no recomendar modelo con mediciones simuladas. |
 | T10 Obsidian | pendiente | No existen carpetas wiki ni instrucciones para abrir bóvedas. | Documentar uso y solicitar a una persona la captura de Obsidian. |
-| T11 Documentación y entrega | parcial | Existe README y `requirements.txt`; `.env.example`, `.venv/` y `scripts/entrega.sh` no existen. | Completar preparación desde cero, configuración simulada/real, artefactos automáticos y validación de entrega. |
+| T11 Documentación y entrega | parcial | README actualizado, `requirements.txt` incluye pytest y `.env.example` contiene solo nombres/valores vacíos de API más límites. | Crear `scripts/entrega.sh`, documentar el proceso completo desde cero y ejecutar validación de entrega/clon limpio. |
 
 ## Auditoría inicial
 
