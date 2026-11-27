@@ -128,6 +128,49 @@ citas, citas a reportes inexistentes o páginas huérfanas. La ausencia de una c
 procedimiento y conclusión se informa por separado y no se infiere de otros campos. Esta
 comprobación automática no sustituye la revisión técnica de una persona.
 
+## Banco de evaluación y consulta ciega
+
+`pruebas/banco_preguntas.csv` contiene 30 filas vacías distribuidas en 12 de diagnóstico,
+5 de frecuencia, 5 de historia de máquina, 4 de pendientes y 4 de repuestos. El técnico
+debe completar las preguntas, respuestas esperadas y reportes de respaldo; no se deben
+inventar preguntas ni respuestas para llenar la plantilla. Para frecuencias, use un campo
+admitido (`motivo`, `causa`, `modelo` o `repuestos`), el valor exacto del campo y todos
+los IDs de reportes coincidentes separados por punto y coma:
+
+```powershell
+python scripts/verificar_frecuencias.py --banco pruebas/banco_preguntas.csv --fuentes fuentes
+```
+
+La verificación cuenta cada reporte una vez por coincidencia exacta normalizada. Un banco
+incompleto termina con código `2`; un conteo o respaldo incorrecto, con código `1`.
+
+Para T08, cree una copia por perfil de `pruebas/respuestas_modelo_plantilla.csv` y
+complétela con respuestas obtenidas de ambas wikis usando el mismo banco. MATRIX no
+consulta modelos automáticamente en estos pasos. Prepare el orden ciego con:
+
+```powershell
+New-Item -ItemType Directory -Force resultados_privados | Out-Null
+Copy-Item pruebas\respuestas_modelo_plantilla.csv resultados_privados\respuestas_claude.csv
+Copy-Item pruebas\respuestas_modelo_plantilla.csv resultados_privados\respuestas_deepseek.csv
+python scripts/preparar_consulta_ciega.py --claude resultados_privados/respuestas_claude.csv --deepseek resultados_privados/respuestas_deepseek.csv --fuentes fuentes
+```
+
+El script exige citas existentes, distribuye 15 respuestas de cada perfil en cada lado y
+guarda la asignación solo en `datos_privados/asignacion_ciega.csv`. La hoja
+`resultados_privados/presentacion_ciega.csv` omite las respuestas esperadas y contiene
+campos para `Acierto`, `Sirve` o `No sirve`, más el conteo de afirmaciones inventadas que
+debe ingresar el evaluador. Después de completar todas las calificaciones y conteos:
+
+```powershell
+python scripts/resumir_consulta_ciega.py --presentacion resultados_privados/presentacion_ciega.csv --clave datos_privados/asignacion_ciega.csv --fuentes fuentes
+```
+
+El resumen revela la asignación solo después de comprobar que toda la hoja fue calificada.
+Las citas se validan mecánicamente contra los nombres de fuentes; determinar invenciones y
+calidad requiere evaluación humana. Las entradas y salidas de la evaluación quedan en
+carpetas locales ignoradas por Git. Sin preguntas del técnico, respuestas de los perfiles
+y calificación humana no se pueden reportar resultados T08 ni recomendar un modelo.
+
 ## Privacidad y entrega
 
 `datos_privados/tabla_codigos.csv` mantiene los códigos entre exportaciones y
