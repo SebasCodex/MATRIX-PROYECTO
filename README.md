@@ -100,6 +100,19 @@ El modo real comprueba el gasto máximo previsto de cada lote y se detiene antes
 si alcanzar ese lote podría llegar al 80% del límite. Ninguna clave debe pegarse en la
 terminal compartida, documentación o control de versiones.
 
+Para ejecutar el piloto simulado de 100 reportes, primero limpia y anonimiza la
+exportación; después pasa solamente `fuentes/` al ingestor:
+
+```powershell
+python scripts/limpieza.py raw/exportacion.xlsx --salida limpio --max 100
+python scripts/anonimizar.py
+python scripts/verificar_anonimizacion.py
+python scripts/ingesta.py --modo simulado --perfiles claude deepseek --lote 10
+```
+
+La corrida simulada registra cada lote en `metricas/lotes.csv`. No es una medición de
+calidad, costo o velocidad de los proveedores reales.
+
 ## Privacidad y entrega
 
 `datos_privados/tabla_codigos.csv` mantiene los códigos entre exportaciones y
