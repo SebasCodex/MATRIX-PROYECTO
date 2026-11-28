@@ -178,9 +178,13 @@ def main(argumentos: list[str] | None = None) -> int:
     try:
         resultado = analizar_wiki(opciones.wiki, opciones.fuentes)
         informe = renderizar_informe(resultado)
-        if opciones.informe:
-            opciones.informe.parent.mkdir(parents=True, exist_ok=True)
-            opciones.informe.write_text(informe, encoding="utf-8")
+        destino_informe = (
+            opciones.informe
+            if opciones.informe
+            else Path("docs/revision") / f"{opciones.wiki.name}.md"
+        )
+        destino_informe.parent.mkdir(parents=True, exist_ok=True)
+        destino_informe.write_text(informe, encoding="utf-8")
         print(informe, end="")
         problemas = (
             resultado["enlaces_rotos"]
