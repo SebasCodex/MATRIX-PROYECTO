@@ -199,6 +199,27 @@ Las instrucciones para una persona autorizada están en
 está en [`docs/proyeccion_costo.md`](docs/proyeccion_costo.md). El modo real sigue
 deshabilitado y el comparador no emitirá recomendación sin datos reales.
 
+## Reproducibilidad y entrega
+
+En Windows, desde la raíz:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\entrega.ps1
+```
+
+El script crea `matrix_AAAA-MM-DD.bundle`, verifica el bundle, clona `main`, instala
+dependencias, ejecuta las pruebas, audita `git ls-files`, comprueba que el bundle sea
+menor de 5 MB y registra el hash HEAD de `main`.
+
+En Git Bash o shells compatibles puede usar:
+
+```sh
+sh scripts/entrega.sh
+```
+
+Si PowerShell no está disponible, use `scripts/entrega.ps1` desde una terminal Windows
+con PowerShell instalado.
+
 ## Privacidad y entrega
 
 `datos_privados/tabla_codigos.csv` mantiene los códigos entre exportaciones y

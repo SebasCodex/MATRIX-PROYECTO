@@ -21,6 +21,10 @@ inspeccionaron archivos dentro de `raw/`, `fuentes/` ni `datos_privados/`.
 
 - T04/T05: existe la guía de modo real y límites, pero no hay claves ni ejecuciones reales.
 - T09: el comparador está implementado y bloquea recomendaciones sin modo real, tarifas verificadas y calidad T08 real.
+- T06: revisión sintética cerrada y wikis sintéticas regeneradas con 0 citas inexistentes.
+- T10: enlaces comprobados; estado listo para captura humana, sin imágenes fabricadas.
+- T07/T08: validadores y presentación humana implementados; banco y calificación reales pendientes.
+- T11: entrega PowerShell ejecutada en clon limpio con salida real registrada.
 
 ## Auditoría inicial
 
