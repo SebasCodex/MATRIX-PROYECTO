@@ -192,6 +192,13 @@ códigos de salida son `0` si el informe se escribió, `3` si el veredicto está
 `5` si falta una columna requerida (el mensaje la nombra). El archivo de registros y las carpetas
 `wiki-*` nunca se modifican.
 
+## Preparación de ejecución real
+
+Las instrucciones para una persona autorizada están en
+[`docs/modo_real.md`](docs/modo_real.md). La fórmula de proyección para 1434 reportes
+está en [`docs/proyeccion_costo.md`](docs/proyeccion_costo.md). El modo real sigue
+deshabilitado y el comparador no emitirá recomendación sin datos reales.
+
 ## Privacidad y entrega
 
 `datos_privados/tabla_codigos.csv` mantiene los códigos entre exportaciones y
