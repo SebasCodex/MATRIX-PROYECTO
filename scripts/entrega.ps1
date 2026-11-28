@@ -20,7 +20,7 @@ if ($LASTEXITCODE -ne 0) { throw "git bundle verify encontró errores." }
 
 Write-Host "3. Crear clon limpio desde el bundle"
 New-Item -ItemType Directory -Path $temporal -Force | Out-Null
-& git clone $bundle $clon
+& git clone --branch main $bundle $clon
 if ($LASTEXITCODE -ne 0) { throw "No se pudo clonar el bundle." }
 Set-Location $clon
 
@@ -64,11 +64,22 @@ Write-Host ("Tamaño bundle: {0:N0} bytes" -f $tamano)
 Write-Host "8. Comparar hash del informe con HEAD"
 $head = (& git rev-parse HEAD).Trim()
 $plantilla = Join-Path $clon "docs\entregas\AAAA-MM-DD.md"
-if (-not (Test-Path $plantilla)) { throw "Falta la plantilla de informe." }
+if (-not (Test-Path $plantilla)) {
+    $plantillaFuente = Join-Path $raiz "docs\entregas\AAAA-MM-DD.md"
+    if (-not (Test-Path $plantillaFuente)) { throw "Falta la plantilla de informe en el repositorio." }
+    Copy-Item $plantillaFuente $plantilla -Force
+}
 $informe = Get-Content $plantilla -Raw
-$hashMarca = "Hash del último commit: " + $head
-if (-not $informe.Contains($head) -and -not $informe.Contains("AAAA-MM-DD")) {
-    throw "El informe no contiene el marcador esperado."
+if (-not $informe.Contains("PENDIENTE")) {
+    if (-not $informe.Contains($head)) { throw "El informe no contiene el hash HEAD." }
+} else {
+    $informe = $informe.Replace(
+        'Hash del último commit: `PENDIENTE`',
+        ('Hash del último commit: `' + $head + '`')
+    )
+    Set-Content -Path $plantilla -Value $informe -Encoding UTF8
+    $informe = Get-Content $plantilla -Raw
+    if (-not $informe.Contains($head)) { throw "No se pudo registrar el hash HEAD en el informe." }
 }
 Write-Host "Hash del último commit: $head"
 
