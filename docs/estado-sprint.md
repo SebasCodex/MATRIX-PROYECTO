@@ -17,6 +17,11 @@ inspeccionaron archivos dentro de `raw/`, `fuentes/` ni `datos_privados/`.
 | T10 Obsidian | pendiente | No existen carpetas wiki ni instrucciones para abrir bóvedas. | Documentar uso y solicitar a una persona la captura de Obsidian. |
 | T11 Documentación y entrega | parcial | README actualizado, `requirements.txt` incluye pytest y `.env.example` contiene solo nombres/valores vacíos de API más límites. | Crear `scripts/entrega.sh`, documentar el proceso completo desde cero y ejecutar validación de entrega/clon limpio. |
 
+## Preparación sin datos reales
+
+- T04/T05: existe la guía de modo real y límites, pero no hay claves ni ejecuciones reales.
+- T09: el comparador está implementado y bloquea recomendaciones sin modo real, tarifas verificadas y calidad T08 real.
+
 ## Auditoría inicial
 
 - Rama `main`, commit inicial de auditoría `64d0b4d`; árbol de trabajo limpio.
