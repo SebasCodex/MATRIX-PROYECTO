@@ -94,6 +94,38 @@ class PruebasVerificadorWiki(unittest.TestCase):
             self.assertIn("Páginas huérfanas: 1", resultado.stdout)
             self.assertTrue(informe.is_file())
 
+    def test_sana_sin_problemas_y_regeneracion_usa_ids_reales_del_fixture(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="matrix-wiki-sana-") as temporal:
+            base = Path(temporal)
+            fuentes = base / "fuentes"
+            wiki = base / "wiki-claude"
+            informe = base / "revision.md"
+            self.crear_fuente(fuentes)
+            wiki.mkdir()
+            (wiki / "index.md").write_text(
+                "# Índice\n- [[falla-sintetica]]\n",
+                encoding="utf-8",
+            )
+            (wiki / "falla-sintetica.md").write_text(
+                "---\ntipo: falla\norigen: simulado\n---\n"
+                "# Falla sintética\n"
+                "Cita válida: [R-000001]\n"
+                "- [[pagina-sana]]\n",
+                encoding="utf-8",
+            )
+            (wiki / "pagina-sana.md").write_text(
+                "---\ntipo: procedimiento\norigen: simulado\n---\n"
+                "# Página sana [R-000001]\n",
+                encoding="utf-8",
+            )
+            (wiki / "SIMULADO.md").write_text("origen: simulado\n", encoding="utf-8")
+            resultado = ejecutar(wiki, fuentes, informe)
+            self.assertEqual(resultado.returncode, 0, resultado.stderr)
+            self.assertIn("Enlaces rotos: 0", resultado.stdout)
+            self.assertIn("Páginas sin citas: 0", resultado.stdout)
+            self.assertIn("Citas a reportes inexistentes: 0", resultado.stdout)
+            self.assertIn("Páginas huérfanas: 0", resultado.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()
