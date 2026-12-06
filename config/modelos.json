@@ -1,0 +1,41 @@
+
+{
+  "nota": "Configuracion de modelos MATRIX. Los identificadores, versiones y tarifas reales requieren verificacion oficial y autorizacion de Coordinacion.",
+  "modo_real_habilitado": false,
+  "proveedores": {
+    "claude": {
+      "proveedor": "Anthropic",
+      "modelo_id": null,
+      "version": null,
+      "tarifa": {
+        "entrada_usd_por_millon_tokens": null,
+        "salida_usd_por_millon_tokens": null,
+        "estado": "pendiente_verificacion_oficial"
+      },
+      "limite_usd": 80.0,
+      "estado": "pendiente_verificacion_y_autorizacion"
+    },
+    "deepseek": {
+      "proveedor": "DeepSeek",
+      "modelo_id": null,
+      "version": null,
+      "tarifa": {
+        "entrada_usd_por_millon_tokens": null,
+        "salida_usd_por_millon_tokens": null,
+        "estado": "pendiente_verificacion_oficial"
+      },
+      "limite_usd": 15.0,
+      "estado": "pendiente_verificacion_y_autorizacion"
+    }
+  },
+  "perfiles_simulados": {
+    "claude-sim": {
+      "modelo_id": "claude-sim",
+      "version": "simulada"
+    },
+    "deepseek-sim": {
+      "modelo_id": "deepseek-sim",
+      "version": "simulada"
+    }
+  }
+}
