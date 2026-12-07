@@ -14,6 +14,49 @@ python -m pip install -r requirements.txt
 `tiktoken` es opcional; sin él se estima el conteo con caracteres/4. Para archivos `.xls`
 se incluye `xlrd`.
 
+## Flujo real del Sprint 2
+
+La exportación real, la tabla de códigos y todo archivo con nombres quedan en una carpeta local fuera del repositorio. Por ejemplo:
+
+```powershell
+$MATRIX_DATOS = "C:\MATRIX-datos"
+```
+
+Pasos, en orden:
+
+```powershell
+# 1. Limpieza: un Markdown por reporte + informe de calidad
+python scripts/limpieza.py "$MATRIX_DATOS\raw\reportes_aprobados_706.json" --salida "$MATRIX_DATOS\limpio"
+python scripts/informe_calidad.py "$MATRIX_DATOS\raw\reportes_aprobados_706.json" --salida "$MATRIX_DATOS\informe_calidad.md"
+
+# 2. Anonimización de campos y texto libre + verificación
+python scripts/anonimizar.py --limpio "$MATRIX_DATOS\limpio" --salida "$MATRIX_DATOS\fuentes" --datos-privados "$MATRIX_DATOS\datos_privados"
+python scripts/verificar_anonimizacion.py --fuentes "$MATRIX_DATOS\fuentes" --datos-privados "$MATRIX_DATOS\datos_privados" --raiz-wiki "$MATRIX_DATOS"
+
+# 3. Catálogos: cobertura y export para RP-TECH
+python scripts/catalogos.py cobertura "$MATRIX_DATOS\fuentes"
+python scripts/catalogos.py exportar
+
+# 4. Fichas desde las fuentes anonimizadas
+python scripts/fichas.py --fuentes "$MATRIX_DATOS\fuentes" --salida "$MATRIX_DATOS\fichas" --perfil claude --metricas "$MATRIX_DATOS\metricas_fichas.csv"
+
+# 5. Indicadores calculados con scripts
+python scripts/indicadores.py --fichas "$MATRIX_DATOS\fichas" --fuentes "$MATRIX_DATOS\fuentes" --salida docs/indicadores.md --json-salida "$MATRIX_DATOS\indicadores.json" --datos-privados "$MATRIX_DATOS\datos_privados" --salida-posventa "$MATRIX_DATOS\resultados_privados\posventa.csv"
+
+# 6. Wiki por lotes y revisión
+python scripts/ingesta.py --modo simulado --fuentes "$MATRIX_DATOS\fuentes" --salida-raiz "$MATRIX_DATOS\wiki" --datos-privados "$MATRIX_DATOS\datos_privados"
+python scripts/verificar_wiki.py --wiki "$MATRIX_DATOS\wiki\wiki-claude" --fuentes "$MATRIX_DATOS\fuentes"
+
+# 7. Guía de diagnóstico por línea
+python scripts/guia_lineas.py --fichas "$MATRIX_DATOS\fichas" --fuentes "$MATRIX_DATOS\fuentes" --salida docs/guia-lineas.md
+
+# 8. Pruebas y entrega
+python -m unittest discover -s pruebas
+scripts/entrega.ps1
+```
+
+El modo real de modelos permanece deshabilitado hasta cargar claves, IDs, versiones y tarifas oficiales en `config/modelos.json`. La posventa con nombres se genera solo en `resultados_privados/` y no se versiona.
+
 ## Limpieza de exportaciones
 
 Guarde la exportación en `raw/` (carpeta local ignorada por Git) y ejecute:
