@@ -46,7 +46,8 @@ $prohibidos = @($archivos | Where-Object {
 $csvPermitidos = @(
     "metricas/lotes.csv",
     "pruebas/banco_preguntas.csv",
-    "pruebas/respuestas_modelo_plantilla.csv"
+    "pruebas/respuestas_modelo_plantilla.csv",
+    "docs/calidad-datos-706.csv"
 )
 $csvInseguros = @($archivos | Where-Object {
     $_ -match '\.csv$' -and $_ -notin $csvPermitidos
