@@ -5,6 +5,8 @@ from __future__ import annotations
 
 import argparse
 import csv
+import json
+import re
 import sys
 import time
 from datetime import datetime, timezone
@@ -13,12 +15,13 @@ from typing import Any
 
 # Permite ejecutar el archivo directamente o importarlo desde las pruebas.
 try:
-    from .comun import campo_canonico, leer_markdown
+    from .comun import campo_canonico, leer_markdown, normalizar
 except ImportError:
-    from comun import campo_canonico, leer_markdown
+    from comun import campo_canonico, leer_markdown, normalizar
 
 
 NO_REGISTRADO = "no registrado"
+DIRECTORIO_CATALOGOS = Path(__file__).resolve().parent.parent / "config" / "catalogos"
 
 CAMPOS_FICHA = (
     "motivo_id",
@@ -42,6 +45,65 @@ COLUMNAS_METRICAS = (
     "duracion_segundos",
     "errores",
 )
+
+_CATALOGOS: dict[str, list[tuple[str, list[str]]]] | None = None
+
+
+def _leer_catalogo(nombre: str, clave_lista: str) -> list[tuple[str, list[str]]]:
+    ruta = DIRECTORIO_CATALOGOS / nombre
+    if not ruta.is_file():
+        return []
+    datos = json.loads(ruta.read_text(encoding="utf-8"))
+    items = datos.get(clave_lista) or datos.get("items") or []
+    entradas: list[tuple[str, list[str]]] = []
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        identificador = str(item.get("id", "")).strip()
+        if not identificador:
+            continue
+        frases = [
+            str(valor)
+            for valor in [item.get("nombre", ""), *item.get("variantes", [])]
+            if str(valor).strip()
+        ]
+        frases = sorted(
+            {normalizar(frase) for frase in frases},
+            key=len,
+            reverse=True,
+        )
+        if frases:
+            entradas.append((identificador, frases))
+    return entradas
+
+
+def cargar_catalogos() -> dict[str, list[tuple[str, list[str]]]]:
+    global _CATALOGOS
+    if _CATALOGOS is None:
+        _CATALOGOS = {
+            "motivos": _leer_catalogo("motivos.json", "motivos"),
+            "causas": _leer_catalogo("causas.json", "items"),
+        }
+    return _CATALOGOS
+
+
+def buscar_catalogo(
+    texto: str,
+    entradas: list[tuple[str, list[str]]],
+) -> str | None:
+    if not texto or texto == NO_REGISTRADO:
+        return None
+    normalizado = normalizar(texto)
+    if not normalizado:
+        return None
+    for identificador, frases in entradas:
+        for frase in frases:
+            if re.search(
+                r"(?<!\w)" + re.escape(frase) + r"(?!\w)",
+                normalizado,
+            ):
+                return identificador
+    return None
 
 
 def leer_origen_yaml(ruta: Path) -> str:
@@ -85,7 +147,7 @@ def obtener_campo(campos: dict[str, str], clave: str) -> str:
 
 
 def clasificar_resultado(conclusion: str) -> str:
-    """Clasifica únicamente conclusiones con evidencia explícita."""
+    """Clasifica solo conclusiones o estados con evidencia explícita."""
     if conclusion == NO_REGISTRADO:
         return "No registrado"
 
@@ -94,21 +156,68 @@ def clasificar_resultado(conclusion: str) -> str:
     no_resuelto = (
         "no se resolvió",
         "no se resolvio",
+        "no se pudo",
+        "no se logró",
+        "no se logro",
         "continúa la falla",
         "continua la falla",
         "sigue la falla",
+        "persiste",
+        "sigue igual",
         "no volvió al rango",
         "no volvio al rango",
+        "no funcionó",
+        "no funciono",
+        "se tiene que volver a revisar",
+        "volver a revisar",
+        "queda pendiente",
+        "quedó pendiente",
+        "quedo pendiente",
+        "inoperativo",
+        "falta poner",
+        "falta instalar",
+        "falta licencia",
     )
 
     if any(frase in texto for frase in no_resuelto):
         return "No resuelto"
 
+    parcial = (
+        "parcial",
+        "con limitación",
+        "con limitacion",
+        "queda operativa con",
+        "quedó operativa con",
+        "quedo operativa con",
+        "temporal",
+        "provisional",
+    )
+
+    if any(frase in texto for frase in parcial):
+        return "Parcial"
+
     resuelto = (
+        "resuelto",
+        "solucionado",
+        "se solucionó",
+        "se soluciono",
         "volvió al rango",
         "volvio al rango",
         "no se observó fuga",
         "no se observo fuga",
+        "quedó operativo",
+        "quedo operativo",
+        "quedó operativa",
+        "quedo operativa",
+        "operativo",
+        "maquina operativa",
+        "máquina operativa",
+        "instalación concluida",
+        "instalacion concluida",
+        "se recuperó",
+        "se recupero",
+        "funcionando correctamente",
+        "sin fallas",
     )
 
     if any(frase in texto for frase in resuelto):
@@ -125,27 +234,83 @@ def evidencia(valor: str, reporte_id: str) -> str:
     return f"{valor} [{reporte_id}]"
 
 
+_PATRON_HORA = re.compile(r"(\d{1,2}):(\d{2})")
+
+
+def calcular_tiempo_sitio(
+    llegada: str,
+    salida: str,
+    reporte_id: str,
+) -> tuple[str, str]:
+    """Calcula la diferencia entre llegada y salida, marcando horas ambiguas."""
+    if llegada == NO_REGISTRADO or salida == NO_REGISTRADO:
+        return NO_REGISTRADO, NO_REGISTRADO
+
+    inicio = _PATRON_HORA.search(llegada)
+    fin = _PATRON_HORA.search(salida)
+    if not inicio or not fin:
+        return NO_REGISTRADO, NO_REGISTRADO
+
+    minutos_inicio = int(inicio.group(1)) * 60 + int(inicio.group(2))
+    minutos_fin = int(fin.group(1)) * 60 + int(fin.group(2))
+    duracion = minutos_fin - minutos_inicio
+    if duracion < 0:
+        duracion += 24 * 60
+
+    texto = f"{duracion // 60} h {duracion % 60:02d} min"
+    if "[sin AM/PM]" in llegada or "[sin AM/PM]" in salida:
+        texto += " [hora ambigua]"
+    detalle = f"llegada {llegada}; salida {salida} [{reporte_id}]"
+    return texto, detalle
+
+
 def construir_ficha(
     campos: dict[str, str],
     reporte_id: str,
+    catalogos: dict[str, list[tuple[str, list[str]]]] | None = None,
 ) -> dict[str, Any]:
     """Construye una ficha sin inventar información."""
 
+    catalogos = catalogos or cargar_catalogos()
     motivo = obtener_campo(campos, "motivo")
     causa = obtener_campo(campos, "causa")
     procedimiento = obtener_campo(campos, "procedimiento")
     conclusion = obtener_campo(campos, "conclusion")
+    estado_equipo = obtener_campo(campos, "estado_equipo")
     repuestos = obtener_campo(campos, "repuestos")
     repuestos_recomendados = obtener_campo(
         campos, "repuestos_recomendados"
     )
     pendiente = obtener_campo(campos, "pendiente")
 
-    # No se asignan códigos sin equivalencias técnicas confirmadas.
-    motivo_id = NO_REGISTRADO
-    causa_id = NO_REGISTRADO
+    motivo_id = buscar_catalogo(motivo, catalogos["motivos"])
+    if motivo_id is None and motivo != NO_REGISTRADO:
+        motivo_id = "otro"
+    if motivo_id is None:
+        motivo_id = NO_REGISTRADO
 
-    resultado = clasificar_resultado(conclusion)
+    causa_texto = causa if causa != NO_REGISTRADO else conclusion
+    causa_id = (
+        buscar_catalogo(causa_texto, catalogos["causas"])
+        or NO_REGISTRADO
+    )
+
+    texto_resultado = (
+        conclusion if conclusion != NO_REGISTRADO else estado_equipo
+    )
+    resultado = clasificar_resultado(texto_resultado)
+    texto_evidencia_resultado = texto_resultado
+    if resultado == "No registrado" and estado_equipo != NO_REGISTRADO:
+        resultado_estado = clasificar_resultado(estado_equipo)
+        if resultado_estado != "No registrado":
+            resultado = resultado_estado
+            texto_evidencia_resultado = estado_equipo
+
+    tiempo_sitio, evidencia_tiempo = calcular_tiempo_sitio(
+        obtener_campo(campos, "hora_llegada"),
+        obtener_campo(campos, "hora_salida"),
+        reporte_id,
+    )
 
     ficha = {
         "reporte_id": reporte_id,
@@ -157,23 +322,23 @@ def construir_ficha(
         "repuestos_usados": repuestos,
         "repuestos_recomendados": repuestos_recomendados,
         "pendiente": pendiente,
-        "tiempo_sitio": NO_REGISTRADO,
+        "tiempo_sitio": tiempo_sitio,
         "calidad": {
-            "sin_causa": causa == NO_REGISTRADO,
-            "sin_resultado": conclusion == NO_REGISTRADO,
+            "sin_causa": causa_id == NO_REGISTRADO,
+            "sin_resultado": resultado == "No registrado",
             "procedimiento_vago": procedimiento == NO_REGISTRADO,
         },
         "evidencias": {
             "motivo_id": evidencia(motivo, reporte_id),
-            "causa_id": evidencia(causa, reporte_id),
+            "causa_id": evidencia(causa_texto, reporte_id),
             "acciones": evidencia(procedimiento, reporte_id),
-            "resultado": evidencia(conclusion, reporte_id),
+            "resultado": evidencia(texto_evidencia_resultado, reporte_id),
             "repuestos_usados": evidencia(repuestos, reporte_id),
             "repuestos_recomendados": evidencia(
                 repuestos_recomendados, reporte_id
             ),
             "pendiente": evidencia(pendiente, reporte_id),
-            "tiempo_sitio": NO_REGISTRADO,
+            "tiempo_sitio": evidencia_tiempo,
         },
     }
 

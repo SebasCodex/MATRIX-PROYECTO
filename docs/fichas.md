@@ -28,7 +28,8 @@ También registra indicadores de calidad:
 - `sin_resultado`
 - `procedimiento_vago`
 Los campos sin información disponible se registran como `no registrado`.
-Los códigos de motivo y causa no se asignan automáticamente cuando no existe una equivalencia técnica confirmada.
+Los códigos de motivo y causa se asignan desde `config/catalogos/` por coincidencia de variantes. Si el motivo no coincide, queda como `otro`; si la causa no coincide, queda como `no registrado`.
+El resultado se clasifica solo con frases explícitas de la conclusión o del estado del equipo: `Resuelto`, `Parcial`, `No resuelto` o `No registrado`.
 
 ## Ejecución
 Ejemplo con fuentes sintéticas:
@@ -46,6 +47,8 @@ Comprueban:
 - Lectura de reportes y origen YAML.
 - Tratamiento de campos vacíos.
 - Clasificación conservadora de resultados.
+- Asignación de motivo y causa desde catálogos.
+- Cálculo de tiempo en sitio y marca de hora ambigua.
 - Conservación de evidencias.
 - Generación del documento Markdown.
 - Evitar modificaciones innecesarias de archivos.
@@ -59,7 +62,7 @@ python -m unittest pruebas.test_fichas -v
 Las métricas del script corresponden al procesamiento local. Los tokens son estimaciones basadas en caracteres divididos entre cuatro.
 El costo se registra como `no_aplica_procesamiento_local`. Estas mediciones no representan llamadas ni tarifas reales de proveedores.
 El parámetro `--perfil` identifica el perfil registrado, pero el script actual no realiza llamadas a Claude ni DeepSeek.
-El tiempo de sitio permanece como `no registrado` cuando no existen datos suficientes para calcularlo.
+El tiempo de sitio se calcula con la diferencia entre hora de llegada y salida. Si alguna hora no indica AM/PM, el valor se marca como `[hora ambigua]`. Si falta una hora, queda como `no registrado`.
 
 ## Seguridad y estado
 Las pruebas actuales utilizan exclusivamente reportes sintéticos.

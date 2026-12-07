@@ -113,6 +113,62 @@ tipo: fixture
         self.assertTrue(ficha["calidad"]["sin_resultado"])
         self.assertTrue(ficha["calidad"]["procedimiento_vago"])
 
+    def test_asigna_motivo_y_causa_desde_catalogos(self) -> None:
+        campos = {
+            "motivo": "Franjas blancas en la impresión",
+            "causa": "Damper gastado",
+            "procedimiento": "Se cambió el damper.",
+            "conclusion": "Quedó operativa sin fallas.",
+        }
+
+        ficha = construir_ficha(campos, "R-900001")
+
+        self.assertEqual(ficha["motivo_id"], "MOT-01")
+        self.assertEqual(ficha["causa_id"], "CAU-02")
+        self.assertFalse(ficha["calidad"]["sin_causa"])
+
+    def test_motivo_desconocido_va_a_otro(self) -> None:
+        ficha = construir_ficha({"motivo": "Mantenimiento"}, "R-900001")
+        self.assertEqual(ficha["motivo_id"], "otro")
+
+    def test_clasifica_parcial_y_no_resuelto(self) -> None:
+        self.assertEqual(
+            clasificar_resultado(
+                "Quedó operativa con una limitación."
+            ),
+            "Parcial",
+        )
+        self.assertEqual(
+            clasificar_resultado("Se tiene que volver a revisar."),
+            "No resuelto",
+        )
+
+    def test_calcula_tiempo_en_sitio(self) -> None:
+        ficha = construir_ficha(
+            {
+                "hora_llegada": "08:00 [sin AM/PM]",
+                "hora_salida": "10:22 [sin AM/PM]",
+            },
+            "R-900001",
+        )
+
+        self.assertEqual(
+            ficha["tiempo_sitio"],
+            "2 h 22 min [hora ambigua]",
+        )
+        self.assertIn("llegada 08:00", ficha["evidencias"]["tiempo_sitio"])
+
+    def test_sin_resultado_es_coherente(self) -> None:
+        sin_dato = construir_ficha({}, "R-900001")
+        con_dato = construir_ficha(
+            {"conclusion": "Se tiene que volver a revisar."},
+            "R-900001",
+        )
+
+        self.assertTrue(sin_dato["calidad"]["sin_resultado"])
+        self.assertFalse(con_dato["calidad"]["sin_resultado"])
+        self.assertEqual(con_dato["resultado"], "No resuelto")
+
     def test_renderiza_markdown_con_tildes_y_citas(self) -> None:
         campos = {
             "origen": "sintetico",
