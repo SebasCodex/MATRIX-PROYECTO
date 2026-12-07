@@ -1,0 +1,36 @@
+{
+  "version": "1.0",
+  "estado": "propuesta_pendiente_de_validacion",
+  "relaciones": [
+    {
+      "motivos": ["MOT-01", "MOT-03", "MOT-04", "MOT-23", "MOT-42", "MOT-43"],
+      "causas_probables": ["CAU-01", "CAU-03"],
+      "repuestos_sugeridos": ["REP-04", "REP-01"]
+    },
+    {
+      "motivos": ["MOT-02", "MOT-05", "MOT-06", "MOT-07", "MOT-08", "MOT-22", "MOT-30", "MOT-40"],
+      "causas_probables": ["CAU-02", "CAU-03"],
+      "repuestos_sugeridos": ["REP-01", "REP-02"]
+    },
+    {
+      "motivos": ["MOT-09", "MOT-10", "MOT-16", "MOT-21", "MOT-45", "MOT-46", "MOT-50"],
+      "causas_probables": ["CAU-03", "CAU-05"],
+      "repuestos_sugeridos": ["REP-03"]
+    },
+    {
+      "motivos": ["MOT-15", "MOT-18", "MOT-19", "MOT-47"],
+      "causas_probables": ["CAU-04", "CAU-06"],
+      "repuestos_sugeridos": []
+    },
+    {
+      "motivos": ["MOT-24", "MOT-26", "MOT-27", "MOT-28", "MOT-29", "MOT-48", "MOT-49"],
+      "causas_probables": ["CAU-04", "CAU-05"],
+      "repuestos_sugeridos": ["REP-04"]
+    },
+    {
+      "motivos": ["MOT-32", "MOT-33", "MOT-34", "MOT-35", "MOT-36", "MOT-37", "MOT-38", "MOT-51", "MOT-52", "MOT-53", "MOT-54"],
+      "causas_probables": ["CAU-08"],
+      "repuestos_sugeridos": []
+    }
+  ]
+}
