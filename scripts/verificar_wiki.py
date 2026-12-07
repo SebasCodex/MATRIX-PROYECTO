@@ -18,7 +18,7 @@ from comun import campo_canonico, leer_markdown, normalizar
 
 RAIZ = Path(__file__).resolve().parents[1]
 RUTA_CATALOGO_MOTIVOS = RAIZ / "config" / "catalogos" / "motivos.json"
-REGEX_CITA = re.compile(r"\[(R-\d{6})\]")
+REGEX_CITA = re.compile(r"\[(R-[A-Za-z0-9][A-Za-z0-9-]*)\]")
 REGEX_ENLACE = re.compile(r"\[\[([^\]]+)\]\]")
 ARCHIVOS_INFRAESTRUCTURA = {"index.md", "log.md", "SIMULADO.md"}
 VALORES_AUSENTES = {"", "no registrado", "n/a", "na", "null", "none"}
@@ -36,11 +36,11 @@ def cargar_fuentes(fuentes: Path) -> tuple[set[str], dict[str, dict[str, str]]]:
         raise ValueError(f"No existe la carpeta de fuentes anonimizadas: {fuentes}")
     rutas = sorted(fuentes.rglob("R-*.md"))
     if not rutas:
-        raise ValueError(f"No hay reportes R-######.md en {fuentes}.")
+        raise ValueError(f"No hay reportes R-*.md en {fuentes}.")
     existentes: set[str] = set()
     campos_por_reporte: dict[str, dict[str, str]] = {}
     for ruta in rutas:
-        if not re.fullmatch(r"R-\d{6}\.md", ruta.name):
+        if not re.fullmatch(r"R-[A-Za-z0-9][A-Za-z0-9-]*\.md", ruta.name):
             continue
         existentes.add(ruta.stem)
         campos: dict[str, str] = {}

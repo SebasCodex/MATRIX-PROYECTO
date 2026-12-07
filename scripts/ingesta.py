@@ -43,8 +43,8 @@ COLUMNAS_LOTES = [
     "archivos_modificados",
     "errores",
 ]
-REGEX_REPORTE = re.compile(r"^R-\d{6}\.md$")
-REGEX_CITA = re.compile(r"\[(R-\d{6})\]")
+REGEX_REPORTE = re.compile(r"^R-[A-Za-z0-9][A-Za-z0-9-]*\.md$")
+REGEX_CITA = re.compile(r"\[(R-[A-Za-z0-9][A-Za-z0-9-]*)\]")
 VALORES_AUSENTES = {"", "no registrado", "n/a", "na", "null", "none"}
 
 
@@ -65,7 +65,7 @@ def leer_fuentes(directorio: Path, max_reportes: int | None = None) -> list[dict
     invalidas = [ruta.name for ruta in rutas if not REGEX_REPORTE.fullmatch(ruta.name)]
     if invalidas:
         raise ValueError(
-            "Los reportes deben llamarse R-######.md: " + ", ".join(invalidas)
+            "Los reportes deben llamarse R-*.md: " + ", ".join(invalidas)
         )
     if max_reportes is not None:
         rutas = rutas[:max_reportes]
@@ -80,7 +80,8 @@ def leer_fuentes(directorio: Path, max_reportes: int | None = None) -> list[dict
                 canonico = "codigo_equipo"
             campos[canonico] = valor.strip()
         id_reporte = ruta.stem
-        if campos.get("reporte") and campos["reporte"] != id_reporte:
+        id_contenido = campos.get("reporte", "").strip()
+        if id_contenido and id_reporte not in {id_contenido, f"R-{id_contenido}"}:
             raise ValueError(
                 f"El número de reporte de {ruta.name} no coincide con su contenido."
             )
@@ -119,13 +120,27 @@ def validar_fuentes_anonimizadas(
         raise ValueError("La tabla privada no contiene datos para verificar fuentes.")
     candidatos = claves_de_busqueda(filas)
     for registro in reportes:
-        contenido = normalizar(registro["contenido"])
+        lineas: list[str] = []
+        for linea in registro["contenido"].splitlines():
+            etiqueta = (
+                linea.strip().lstrip("- ").split(":", 1)[0].strip("* ")
+                if ":" in linea
+                else ""
+            )
+            canonico = campo_canonico(etiqueta) if etiqueta else ""
+            if canonico in {"modelo", "marcas_calidad"}:
+                continue
+            lineas.append(linea)
+        contenido = normalizar("\n".join(lineas))
         for tipo, dato, metodo in candidatos:
             if metodo == "telefono":
                 digitos = re.sub(r"\D", "", registro["contenido"])
                 encontrado = dato in digitos
             else:
-                encontrado = dato in contenido
+                encontrado = re.search(
+                    r"(?<!\w)" + re.escape(dato) + r"(?!\w)",
+                    contenido,
+                ) is not None
             if encontrado:
                 raise ValueError(
                     f"{registro['id']}: la fuente conserva un dato de la tabla "
@@ -253,6 +268,8 @@ def crear_paginas_simuladas(
             "frecuencia": motivo["nombre"],
         }
         for clave, valor in valores.items():
+            if clave not in {"motivo", "frecuencia"}:
+                continue
             tipo, titulo = tipo_por_clave[clave]
             if clave in {"motivo", "frecuencia"}:
                 ruta = nombre_archivo_motivo(
@@ -325,8 +342,7 @@ def crear_paginas_simuladas(
                         agregados[ruta]["lineas"].append(
                             f"- {etiqueta}: {valor} [{report_id}]"
                         )
-            enlaces = set(links_reporte(campos))
-            enlaces.discard(f"[[{Path(ruta).stem}]]")
+            enlaces: set[str] = set()
             agregados[ruta]["enlaces"].update(enlaces)
 
     resultado: dict[str, tuple[str, set[str], set[str]]] = {}

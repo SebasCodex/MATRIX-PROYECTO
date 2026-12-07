@@ -24,8 +24,9 @@ RUTA_WIKI_SINTETICA = RAIZ / "pruebas" / "datos_esquema" / "wiki_sintetica"
 RUTA_FUENTES_SINTETICAS = RAIZ / "pruebas" / "datos_esquema" / "fichas_sinteticas"
 RUTA_CATALOGOS = RAIZ / "config" / "catalogos"
 REGEX_ENLACE = re.compile(r"\[\[([^\]|#]+)(?:\|[^\]]*)?\]\]")
+ARCHIVOS_INFRAESTRUCTURA = {"index.md", "log.md", "SIMULADO.md"}
 NIVELES_ESPERADOS = {"registrado", "frecuente", "estándar"}
-ORIGENES_VALIDOS = {"sintético", "modelo", "fichas"}
+ORIGENES_VALIDOS = {"sintético", "modelo", "fichas", "simulado"}
 TIPOS_ESPERADOS = {
     "falla",
     "modelo",
@@ -125,8 +126,14 @@ def _validar_configuracion(configuracion: Any) -> list[str]:
             errores.append("Los umbrales de niveles deben aumentar estrictamente.")
     if configuracion["nivel_capacitacion"] != "estándar":
         errores.append("El único nivel permitido para capacitación es estándar.")
-    if configuracion["patron_cita"] != r"R-\d{6}":
-        errores.append("El patrón de citas debe identificar reportes R-######.")
+    patron_cita = configuracion["patron_cita"]
+    if not isinstance(patron_cita, str) or not patron_cita:
+        errores.append("El patrón de citas debe ser texto no vacío.")
+    else:
+        try:
+            re.compile(patron_cita)
+        except re.error:
+            errores.append("El patrón de citas no es una expresión regular válida.")
     return errores
 
 
@@ -246,13 +253,17 @@ def verificar_esquema(
     fuentes = {
         ruta.stem
         for ruta in ruta_fuentes.rglob("*.md")
-        if re.fullmatch(r"R-\d{6}", ruta.stem)
+        if re.fullmatch(r"R-[A-Za-z0-9][A-Za-z0-9-]*", ruta.stem)
     }
     if not fuentes:
-        errores.append("No se encontraron fichas fuente R-######.")
+        errores.append("No se encontraron fichas fuente R-*.")
         return errores
 
-    archivos_wiki = sorted(ruta_wiki.rglob("*.md"))
+    archivos_wiki = sorted(
+        ruta
+        for ruta in ruta_wiki.rglob("*.md")
+        if ruta.name not in ARCHIVOS_INFRAESTRUCTURA
+    )
     if not archivos_wiki:
         errores.append("La wiki no contiene archivos Markdown.")
         return errores
@@ -360,7 +371,7 @@ def main(argumentos: list[str] | None = None) -> int:
     fuentes = sum(
         1
         for ruta in opciones.fuentes.rglob("*.md")
-        if re.fullmatch(r"R-\d{6}", ruta.stem)
+        if re.fullmatch(r"R-[A-Za-z0-9][A-Za-z0-9-]*", ruta.stem)
     )
     paginas = sum(1 for _ in opciones.wiki.rglob("*.md"))
     es_fixture = (

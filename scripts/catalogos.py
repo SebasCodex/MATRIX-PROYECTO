@@ -23,7 +23,7 @@ RUTA_CANDIDATOS = Path("datos_privados/candidatos_motivos.json")
 RUTA_CLASIFICACION = Path("datos_privados/clasificacion_motivos.jsonl")
 RUTA_MUESTRA = Path("datos_privados/muestra_otro_motivos.jsonl")
 RUTA_EXPORTACION = Path("config/catalogos/exportacion_motivos_v1.json")
-REGEX_REPORTE = re.compile(r"R-\d{6}")
+REGEX_REPORTE = re.compile(r"R-[A-Za-z0-9][A-Za-z0-9-]*")
 NOTA_EXPORTACION = "formato pendiente de confirmar con P3"
 TIPOS_CATALOGOS_BASE = {
     "causas": "CAU",

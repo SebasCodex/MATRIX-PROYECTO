@@ -347,5 +347,21 @@ class PruebasIngesta(unittest.TestCase):
             self.assertFalse((base / "real.csv").exists())
 
 
+class PruebasPatronesReporte(unittest.TestCase):
+    def test_acepta_ids_reales(self) -> None:
+        from ingesta import REGEX_CITA, REGEX_REPORTE
+
+        for nombre in (
+            "R-000001.md",
+            "R-0005-C.md",
+            "R-1e9fc06e-e007-460a-ba6b-919f2e4c7a89.md",
+        ):
+            self.assertIsNotNone(REGEX_REPORTE.fullmatch(nombre))
+        self.assertIsNotNone(REGEX_CITA.search("[R-0005-C]"))
+        self.assertIsNotNone(
+            REGEX_CITA.search("[R-1e9fc06e-e007-460a-ba6b-919f2e4c7a89]")
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
