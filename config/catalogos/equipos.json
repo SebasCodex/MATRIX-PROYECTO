@@ -1,0 +1,35 @@
+{
+  "version": "1.0.0",
+  "estado": "fixture_sintetico_pendiente_de_validacion",
+  "origen": "sintetico",
+  "variantes_huerfanas": [],
+  "items": [
+    {
+      "id": "EQM-01",
+      "nombre": "Modelo sintético DTF 1 cabezal 300 mm",
+      "variantes": ["DTF 1 cabezal 300 mm", "modelo ficticio DTF 30 cm"],
+      "linea": "DTF",
+      "cabezales": 1,
+      "ancho_mm": 300,
+      "sintetico": true
+    },
+    {
+      "id": "EQM-02",
+      "nombre": "Modelo sintético UV 2 cabezales 600 mm",
+      "variantes": ["UV 2 cabezales 600 mm", "modelo ficticio UV 60 cm"],
+      "linea": "UV",
+      "cabezales": 2,
+      "ancho_mm": 600,
+      "sintetico": true
+    },
+    {
+      "id": "EQM-03",
+      "nombre": "Modelo sintético ecosolvente 2 cabezales 1600 mm",
+      "variantes": ["ecosolvente 2 cabezales 1600 mm", "modelo ficticio ecosolvente 160 cm"],
+      "linea": "Ecosolvente",
+      "cabezales": 2,
+      "ancho_mm": 1600,
+      "sintetico": true
+    }
+  ]
+}

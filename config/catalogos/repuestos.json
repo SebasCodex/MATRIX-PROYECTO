@@ -1,0 +1,36 @@
+{
+  "version": "1.0.0",
+  "estado": "fixture_sintetico_pendiente_de_revision_tecnica",
+  "origen": "sintetico",
+  "variantes_huerfanas": [],
+  "items": [
+    {
+      "id": "REP-01",
+      "nombre": "Damper genérico",
+      "variantes": ["damper", "dampers"],
+      "tipo_repuesto": "consumible",
+      "sintetico": true
+    },
+    {
+      "id": "REP-02",
+      "nombre": "Damper DX5",
+      "variantes": ["damper dx5", "dampers dx5"],
+      "tipo_repuesto": "consumible",
+      "sintetico": true
+    },
+    {
+      "id": "REP-03",
+      "nombre": "Tinta UV",
+      "variantes": ["tinta UV", "tintas UV"],
+      "tipo_repuesto": "consumible",
+      "sintetico": true
+    },
+    {
+      "id": "REP-04",
+      "nombre": "Cabezal de impresión",
+      "variantes": ["cabezal", "cabezales de impresión"],
+      "tipo_repuesto": "no_consumible",
+      "sintetico": true
+    }
+  ]
+}

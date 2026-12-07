@@ -88,17 +88,17 @@ marca `claude-sim` o `deepseek-sim`; tokens se estiman con caracteres/4 y costos
 calculan usando tarifas ilustrativas, no oficiales. Todas las páginas simuladas incluyen
 `origen: simulado` y cada wiki tiene `SIMULADO.md`.
 
-El modo real permanece bloqueado hasta disponer de claves, versión exacta de cada modelo y
-tarifas verificadas oficialmente. Solo entonces, con autorización de Coordinación, se
-configura `.env` a partir de `.env.example` y se ejecuta:
+El modo real está deshabilitado: `scripts/ingesta.py --modo real` termina con error antes
+de leer datos, claves o realizar conexiones. No ejecutar con credenciales reales. La
+configuración del modo real requiere una implementación y autorización posteriores.
 
 ```powershell
-python scripts/ingesta.py --modo real --perfiles claude deepseek --lote 10
+python scripts/ingesta.py --modo real
 ```
 
-El modo real comprueba el gasto máximo previsto de cada lote y se detiene antes de la API
-si alcanzar ese lote podría llegar al 80% del límite. Ninguna clave debe pegarse en la
-terminal compartida, documentación o control de versiones.
+La nota de `config/tarifas.json` es obligatoria: sus tarifas son de ejemplo y no se usan
+para representar costos reales. Ninguna clave debe pegarse en la terminal compartida,
+documentación o control de versiones.
 
 Para ejecutar el piloto simulado de 100 reportes, primero limpia y anonimiza la
 exportación; después pasa solamente `fuentes/` al ingestor:
@@ -127,6 +127,98 @@ El verificador termina con código `1` si encuentra enlaces rotos, páginas fact
 citas, citas a reportes inexistentes o páginas huérfanas. La ausencia de una causa o de
 procedimiento y conclusión se informa por separado y no se infiere de otros campos. Esta
 comprobación automática no sustituye la revisión técnica de una persona.
+
+## Banco de evaluación y consulta ciega
+
+`pruebas/banco_preguntas.csv` contiene 30 filas vacías distribuidas en 12 de diagnóstico,
+5 de frecuencia, 5 de historia de máquina, 4 de pendientes y 4 de repuestos. El técnico
+debe completar las preguntas, respuestas esperadas y reportes de respaldo; no se deben
+inventar preguntas ni respuestas para llenar la plantilla. Para frecuencias, use un campo
+admitido (`motivo`, `causa`, `modelo` o `repuestos`), el valor exacto del campo y todos
+los IDs de reportes coincidentes separados por punto y coma:
+
+```powershell
+python scripts/verificar_frecuencias.py --banco pruebas/banco_preguntas.csv --fuentes fuentes
+```
+
+La verificación cuenta cada reporte una vez por coincidencia exacta normalizada. Un banco
+incompleto termina con código `2`; un conteo o respaldo incorrecto, con código `1`.
+
+Para demostrar el flujo T08 sin usar modelos reales, genere respuestas deterministas solo
+desde los fixtures sintéticos. Estas respuestas no representan a Claude ni DeepSeek y no
+son evidencia de calidad:
+
+```powershell
+New-Item -ItemType Directory -Force resultados_privados | Out-Null
+python scripts/generar_datos_sinteticos.py
+python scripts/generar_respuestas_sinteticas.py
+python scripts/preparar_consulta_ciega.py --banco pruebas\datos_sinteticos\banco_sintetico.csv --claude-sim resultados_privados\respuestas_claude_sim.csv --deepseek-sim resultados_privados\respuestas_deepseek_sim.csv --fuentes pruebas\datos_sinteticos\fuentes
+python scripts/resumir_consulta_ciega.py --presentacion resultados_privados\presentacion_ciega.csv --fuentes pruebas\datos_sinteticos\fuentes
+```
+
+El flujo exige 30 preguntas sintéticas, citas existentes y perfiles etiquetados como
+simulados; oculta la identidad en A/B y guarda la asignación solo en
+`datos_privados/asignacion_ciega.csv`. La hoja conserva vacíos todos los campos de
+calificación y afirmaciones inventadas. El verificador final comprueba el modo y las citas,
+pero no acepta evaluaciones, no revela la asignación y no calcula métricas de calidad.
+
+`pruebas/banco_preguntas.csv` sigue vacío hasta que un técnico escriba las preguntas y
+respuestas reales. T08 queda parcial: requiere preguntas del técnico, respuestas reales
+obtenidas de ambas wikis y evaluación ciega humana. No se generaron puntuaciones ni se
+recomienda un modelo.
+
+## Comparación de perfiles
+
+Después de una corrida de ingesta, genere el informe comparativo a partir de
+`metricas/lotes.csv`:
+
+```powershell
+python scripts/comparar.py
+```
+
+Los valores predeterminados son `--registro metricas/lotes.csv`, `--tarifas
+config/tarifas.json`, `--calidad metricas/calidad_t08.json` y `--salida
+docs/comparacion.md`. El informe agrupa por perfil y muestra tokens y USD por reporte, costo
+total, duración media, errores, archivos creados y modificados, y la paridad de IDs de reportes
+por lote. Las métricas estructurales se delegan en `verificar_wiki.analizar_wiki`; si no hay
+`fuentes/`, cada celda indica `not available` y no se completa con ceros.
+
+Solo se emite una recomendación si todas las filas tienen `modo=real`,
+`tarifas_real_verificadas` es `true` en `config/tarifas.json` y existen resultados T08 en
+`metricas/calidad_t08.json`. Mientras falte cualquiera de esas tres entradas, el veredicto queda
+bloqueado y las nombra una por una; el informe no ordena ni declara superior a un modelo. Los
+códigos de salida son `0` si el informe se escribió, `3` si el veredicto está bloqueado y se usó
+`--exigir-recomendacion`, `4` si el archivo de registros falta, está vacío o no se puede leer, y
+`5` si falta una columna requerida (el mensaje la nombra). El archivo de registros y las carpetas
+`wiki-*` nunca se modifican.
+
+## Preparación de ejecución real
+
+Las instrucciones para una persona autorizada están en
+[`docs/modo_real.md`](docs/modo_real.md). La fórmula de proyección para 1434 reportes
+está en [`docs/proyeccion_costo.md`](docs/proyeccion_costo.md). El modo real sigue
+deshabilitado y el comparador no emitirá recomendación sin datos reales.
+
+## Reproducibilidad y entrega
+
+En Windows, desde la raíz:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\entrega.ps1
+```
+
+El script crea `matrix_AAAA-MM-DD.bundle`, verifica el bundle, clona `main`, instala
+dependencias, ejecuta las pruebas, audita `git ls-files`, comprueba que el bundle sea
+menor de 5 MB y registra el hash HEAD de `main`.
+
+En Git Bash o shells compatibles puede usar:
+
+```sh
+sh scripts/entrega.sh
+```
+
+Si PowerShell no está disponible, use `scripts/entrega.ps1` desde una terminal Windows
+con PowerShell instalado.
 
 ## Privacidad y entrega
 

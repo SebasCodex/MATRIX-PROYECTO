@@ -1,0 +1,48 @@
+{
+  "version": "1.0.0",
+  "estado": "propuesta_pendiente_de_revision_tecnica",
+  "origen": "lista_de_requisitos_no_validada_con_datos",
+  "variantes_huerfanas": [],
+  "items": [
+    {
+      "id": "CAU-01",
+      "nombre": "Cabezal seco por falta de uso",
+      "variantes": ["cabezal seco", "cabezal reseco por desuso"]
+    },
+    {
+      "id": "CAU-02",
+      "nombre": "Damper o filtro gastado",
+      "variantes": ["damper gastado", "filtro gastado"]
+    },
+    {
+      "id": "CAU-03",
+      "nombre": "Tinta de terceros",
+      "variantes": ["tinta de terceros", "tinta no original"]
+    },
+    {
+      "id": "CAU-04",
+      "nombre": "Falla eléctrica del local",
+      "variantes": ["falla eléctrica en el local", "problema eléctrico del local"]
+    },
+    {
+      "id": "CAU-05",
+      "nombre": "Manipulación del operador",
+      "variantes": ["manipulación del operador", "uso incorrecto por el operador"]
+    },
+    {
+      "id": "CAU-06",
+      "nombre": "Desgaste normal",
+      "variantes": ["desgaste normal", "desgaste por uso"]
+    },
+    {
+      "id": "CAU-07",
+      "nombre": "Falla de fábrica",
+      "variantes": ["falla de fábrica", "defecto de fabricación"]
+    },
+    {
+      "id": "CAU-08",
+      "nombre": "No se determinó",
+      "variantes": ["causa no determinada", "no se identificó la causa"]
+    }
+  ]
+}

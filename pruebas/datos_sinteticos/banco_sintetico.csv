@@ -1,0 +1,31 @@
+id,categoria,pregunta,respuesta_esperada,reportes_respaldo,campo_frecuencia,valor_frecuencia,conteo_esperado,origen
+Q01,diagnostico,¿Qué motivo se registró en R-900001?,Motivo registrado: Pérdida de presión [R-900001],R-900001,,,,sintetico
+Q02,diagnostico,¿Qué motivo se registró en R-900002?,Motivo registrado: Pérdida de presión [R-900002],R-900002,,,,sintetico
+Q03,diagnostico,¿Qué motivo se registró en R-900003?,Motivo registrado: Pérdida de presión [R-900003],R-900003,,,,sintetico
+Q04,diagnostico,¿Qué motivo se registró en R-900004?,Motivo registrado: Pérdida de presión [R-900004],R-900004,,,,sintetico
+Q05,diagnostico,¿Qué motivo se registró en R-900005?,Motivo registrado: Pérdida de presión [R-900005],R-900005,,,,sintetico
+Q06,diagnostico,¿Qué motivo se registró en R-900006?,Motivo registrado: Motor no arranca [R-900006],R-900006,,,,sintetico
+Q07,diagnostico,¿Qué motivo se registró en R-900007?,Motivo registrado: Motor no arranca [R-900007],R-900007,,,,sintetico
+Q08,diagnostico,¿Qué motivo se registró en R-900008?,Motivo registrado: Motor no arranca [R-900008],R-900008,,,,sintetico
+Q09,diagnostico,¿Qué motivo se registró en R-900009?,Motivo registrado: Motor no arranca [R-900009],R-900009,,,,sintetico
+Q10,diagnostico,¿Qué motivo se registró en R-900010?,Motivo registrado: Motor no arranca [R-900010],R-900010,,,,sintetico
+Q11,diagnostico,¿Qué motivo se registró en R-900011?,Motivo registrado: Fuga de aceite [R-900011],R-900011,,,,sintetico
+Q12,diagnostico,¿Qué motivo se registró en R-900012?,Motivo registrado: Fuga de aceite [R-900012],R-900012,,,,sintetico
+Q13,frecuencia,¿Cuántos reportes registran modelo «Bomba MX-200»?,Se cuentan 5 reportes para «Bomba MX-200». [R-900001] [R-900002] [R-900003] [R-900004] [R-900005],R-900001;R-900002;R-900003;R-900004;R-900005,modelo,Bomba MX-200,5,sintetico
+Q14,frecuencia,¿Cuántos reportes registran motivo «Pérdida de presión»?,Se cuentan 5 reportes para «Pérdida de presión». [R-900001] [R-900002] [R-900003] [R-900004] [R-900005],R-900001;R-900002;R-900003;R-900004;R-900005,motivo,Pérdida de presión,5,sintetico
+Q15,frecuencia,¿Cuántos reportes registran causa «Terminales flojos»?,Se cuentan 5 reportes para «Terminales flojos». [R-900006] [R-900007] [R-900008] [R-900009] [R-900010],R-900006;R-900007;R-900008;R-900009;R-900010,causa,Terminales flojos,5,sintetico
+Q16,frecuencia,¿Cuántos reportes registran repuestos «Empaque sintético ES-03»?,Se cuentan 4 reportes para «Empaque sintético ES-03». [R-900012] [R-900013] [R-900014] [R-900015],R-900012;R-900013;R-900014;R-900015,repuestos,Empaque sintético ES-03,4,sintetico
+Q17,frecuencia,¿Cuántos reportes registran modelo «Válvula VR-30»?,Se cuentan 5 reportes para «Válvula VR-30». [R-900011] [R-900012] [R-900013] [R-900014] [R-900015],R-900011;R-900012;R-900013;R-900014;R-900015,modelo,Válvula VR-30,5,sintetico
+Q18,historia_maquina,¿Qué procedimiento consta para EQ-9001-01 en R-900001?,"Máquina EQ-9001-01, modelo Bomba MX-200; procedimiento: Se canbio el filtro y se midió el caudal.; conclusión: La presión volvió al rango de prueba. [R-900001]",R-900001,,,,sintetico
+Q19,historia_maquina,¿Qué procedimiento consta para EQ-9001-01 en R-900002?,"Máquina EQ-9001-01, modelo Bomba MX-200; procedimiento: Se canbio el filtro y se midió el caudal.; conclusión: La presión volvió al rango de prueba. [R-900002]",R-900002,,,,sintetico
+Q20,historia_maquina,¿Qué procedimiento consta para EQ-9001-02 en R-900006?,"Máquina EQ-9001-02, modelo Compresor SX-10; procedimiento: Se ajustaron los terminales; prueba sintética normal.; conclusión: El motor inició durante la prueba. [R-900006]",R-900006,,,,sintetico
+Q21,historia_maquina,¿Qué procedimiento consta para EQ-9001-02 en R-900007?,"Máquina EQ-9001-02, modelo Compresor SX-10; procedimiento: Se ajustaron los terminales; prueba sintética normal.; conclusión: El motor inició durante la prueba. [R-900007]",R-900007,,,,sintetico
+Q22,historia_maquina,¿Qué procedimiento consta para EQ-9001-03 en R-900011?,"Máquina EQ-9001-03, modelo Válvula VR-30; procedimiento: Se remplazó el empaque de prueba.; conclusión: No se observó fuga en la prueba final. [R-900011]",R-900011,,,,sintetico
+Q23,pendientes,¿Qué recomendación quedó registrada en R-900002?,Recomendación: Revisar el filtro en 90 días. [R-900002],R-900002,,,,sintetico
+Q24,pendientes,¿Qué recomendación quedó registrada en R-900003?,Recomendación: Revisar el filtro en 90 días. [R-900003],R-900003,,,,sintetico
+Q25,pendientes,¿Qué recomendación quedó registrada en R-900007?,Recomendación: Verificar el apriete en la próxima visita. [R-900007],R-900007,,,,sintetico
+Q26,pendientes,¿Qué recomendación quedó registrada en R-900012?,Recomendación: Inspeccionar el empaque en 60 días. [R-900012],R-900012,,,,sintetico
+Q27,repuestos,¿Qué repuesto se registró en R-900001?,Repuesto: Filtro sintético FS-01 [R-900001],R-900001,,,,sintetico
+Q28,repuestos,¿Qué repuesto se registró en R-900006?,Repuesto: Terminal sintético TS-02 [R-900006],R-900006,,,,sintetico
+Q29,repuestos,¿Qué repuesto se registró en R-900011?,Repuesto: no registrado [R-900011],R-900011,,,,sintetico
+Q30,repuestos,¿Qué repuesto se registró en R-900015?,Repuesto: Empaque sintético ES-03 [R-900015],R-900015,,,,sintetico

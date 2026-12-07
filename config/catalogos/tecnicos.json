@@ -1,0 +1,20 @@
+{
+  "version": "1.0.0",
+  "estado": "fixture_sintetico_sin_identidades_reales",
+  "origen": "sintetico",
+  "variantes_huerfanas": [],
+  "items": [
+    {
+      "id": "TEC-01",
+      "nombre": "TEC-01",
+      "variantes": ["TEC 01", "tec-01"],
+      "sintetico": true
+    },
+    {
+      "id": "TEC-02",
+      "nombre": "TEC-02",
+      "variantes": ["TEC 02", "tec-02"],
+      "sintetico": true
+    }
+  ]
+}
