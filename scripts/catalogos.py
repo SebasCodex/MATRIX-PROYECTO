@@ -205,6 +205,12 @@ def _resultado(motivo: dict[str, Any], metodo: str, similitud: float | None, tex
     return resultado
 
 
+def nombre_archivo_motivo(motivo_id: str, nombre: str, prefijo: str = "falla") -> str:
+    """Deriva un nombre estable que incluye el ID canónico y evita colisiones."""
+    segmentos = (prefijo, normalizar(motivo_id), normalizar(nombre))
+    return "-".join(segmento.replace(" ", "-") for segmento in segmentos) + ".md"
+
+
 def cargar_reportes(carpeta: Path) -> list[dict[str, Any]]:
     if not carpeta.is_dir():
         raise ValueError(f"No existe la carpeta de reportes: {carpeta}")
