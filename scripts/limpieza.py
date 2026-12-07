@@ -20,6 +20,7 @@ from comun import (
     cargar_registros_exportacion,
     contenido_legal,
     encabezado_excluible,
+    es_metadato,
     es_texto_null,
     es_vacio,
     leer_markdown,
@@ -142,7 +143,7 @@ def analizar_exportacion(
         originales = [
             f"{encabezado}: {texto(valor)}"
             for encabezado, valor, _ in pares
-            if not es_vacio(valor)
+            if not es_vacio(valor) and not es_metadato(encabezado)
         ]
         if not originales and not any(es_texto_null(v) for _, v, _ in pares):
             continue
@@ -159,6 +160,8 @@ def analizar_exportacion(
 
         for encabezado, valor_bruto, origen in pares:
             if encabezado_excluible(encabezado):
+                continue
+            if es_metadato(encabezado):
                 continue
             canonico = campo_canonico(encabezado)
             etiqueta = NOMBRES_CAMPOS.get(canonico, str(encabezado).strip())
@@ -296,6 +299,11 @@ def analizar_exportacion(
             archivo_origen=registro["archivo_origen"],
             contador_sin_id=contador_sin_id,
         )
+        if (
+            (reporte or talonario or registro["id_externo"])
+            and not any(campo_canonico(etiqueta) == "reporte" for etiqueta, _ in campos_salida)
+        ):
+            campos_salida.insert(0, (NOMBRES_CAMPOS["reporte"], reporte_id))
         archivo_md = nombre_archivo(reporte_id)
         procesados.append(
             ReporteProcesado(

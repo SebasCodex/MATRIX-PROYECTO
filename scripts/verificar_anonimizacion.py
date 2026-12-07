@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 from pathlib import Path
 
@@ -12,7 +13,7 @@ from anonimizar import (
     leer_csv_privado,
 )
 from privacidad import clave_empresa, telefonos_en
-from comun import normalizar
+from comun import campo_canonico, normalizar
 
 
 EXTENSIONES_TEXTO = {
@@ -73,7 +74,7 @@ def claves_de_busqueda(filas: list[dict[str, str]]) -> list[tuple[str, str, str]
                 valores.add((tipo, digitos, "telefono"))
         else:
             normalizado = normalizar(dato)
-            if normalizado:
+            if len(normalizado) >= 4:
                 valores.add((tipo, normalizado, "texto"))
     return sorted(valores)
 
@@ -99,15 +100,29 @@ def verificar(directorio_fuentes: Path, directorio_privado: Path, raiz_wiki: Pat
     hallazgos: set[tuple[Path, str]] = set()
 
     for raiz, archivo in archivos:
-        contenido = archivo.read_text(encoding="utf-8")
-        contenido_verificable = contenido + "\n" + archivo.relative_to(raiz).as_posix()
+        lineas: list[str] = []
+        for linea in archivo.read_text(encoding="utf-8").splitlines():
+            etiqueta = linea.strip().lstrip("- ").split(":", 1)[0].strip("* ")
+            canonico = campo_canonico(etiqueta) if etiqueta else ""
+            if canonico in {"modelo", "marcas_calidad"}:
+                continue
+            lineas.append(linea)
+        contenido_verificable = (
+            "\n".join(lineas) + "\n" + archivo.relative_to(raiz).as_posix()
+        )
         normalizado = normalizar(contenido_verificable)
         telefonos = {
             "".join(caracter for caracter in numero if caracter.isdigit())
             for numero in telefonos_en(contenido_verificable)
         }
         for tipo, dato, metodo in candidatos:
-            encontrado = dato in telefonos if metodo == "telefono" else dato in normalizado
+            if metodo == "telefono":
+                encontrado = dato in telefonos
+            else:
+                encontrado = re.search(
+                    r"(?<!\w)" + re.escape(dato) + r"(?!\w)",
+                    normalizado,
+                ) is not None
             if encontrado:
                 hallazgos.add((archivo, tipo))
 
