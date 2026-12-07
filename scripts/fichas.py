@@ -1,0 +1,376 @@
+
+"""Generación de fichas técnicas MATRIX."""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import sys
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+# Permite ejecutar el archivo directamente o importarlo desde las pruebas.
+try:
+    from .comun import campo_canonico, leer_markdown
+except ImportError:
+    from comun import campo_canonico, leer_markdown
+
+
+NO_REGISTRADO = "no registrado"
+
+CAMPOS_FICHA = (
+    "motivo_id",
+    "causa_id",
+    "acciones",
+    "resultado",
+    "repuestos_usados",
+    "repuestos_recomendados",
+    "pendiente",
+    "tiempo_sitio",
+)
+
+COLUMNAS_METRICAS = (
+    "fecha_utc",
+    "perfil",
+    "lote",
+    "reportes",
+    "tokens_entrada",
+    "tokens_salida",
+    "costo_usd",
+    "duracion_segundos",
+    "errores",
+)
+
+
+def leer_origen_yaml(ruta: Path) -> str:
+    """Lee el campo origen del encabezado YAML."""
+    lineas = ruta.read_text(encoding="utf-8").splitlines()
+
+    if not lineas or lineas[0].strip() != "---":
+        return NO_REGISTRADO
+
+    for linea in lineas[1:]:
+        if linea.strip() == "---":
+            break
+
+        if ":" not in linea:
+            continue
+
+        clave, valor = linea.split(":", 1)
+
+        if clave.strip() == "origen":
+            return valor.strip().strip("\"'") or NO_REGISTRADO
+
+    return NO_REGISTRADO
+
+
+def leer_reporte(ruta: Path) -> dict[str, str]:
+    """Lee un reporte y normaliza sus etiquetas."""
+    campos: dict[str, str] = {}
+
+    for etiqueta, valor in leer_markdown(ruta):
+        clave = campo_canonico(etiqueta)
+        campos[clave] = valor.strip()
+
+    campos["origen"] = leer_origen_yaml(ruta)
+
+    return campos
+
+
+def obtener_campo(campos: dict[str, str], clave: str) -> str:
+    """Devuelve un campo o 'no registrado' si está vacío."""
+    return campos.get(clave, "").strip() or NO_REGISTRADO
+
+
+def clasificar_resultado(conclusion: str) -> str:
+    """Clasifica únicamente conclusiones con evidencia explícita."""
+    if conclusion == NO_REGISTRADO:
+        return "No registrado"
+
+    texto = conclusion.casefold()
+
+    no_resuelto = (
+        "no se resolvió",
+        "no se resolvio",
+        "continúa la falla",
+        "continua la falla",
+        "sigue la falla",
+        "no volvió al rango",
+        "no volvio al rango",
+    )
+
+    if any(frase in texto for frase in no_resuelto):
+        return "No resuelto"
+
+    resuelto = (
+        "volvió al rango",
+        "volvio al rango",
+        "no se observó fuga",
+        "no se observo fuga",
+    )
+
+    if any(frase in texto for frase in resuelto):
+        return "Resuelto"
+
+    return "No registrado"
+
+
+def evidencia(valor: str, reporte_id: str) -> str:
+    """Asocia el texto original con su reporte de procedencia."""
+    if valor == NO_REGISTRADO:
+        return NO_REGISTRADO
+
+    return f"{valor} [{reporte_id}]"
+
+
+def construir_ficha(
+    campos: dict[str, str],
+    reporte_id: str,
+) -> dict[str, Any]:
+    """Construye una ficha sin inventar información."""
+
+    motivo = obtener_campo(campos, "motivo")
+    causa = obtener_campo(campos, "causa")
+    procedimiento = obtener_campo(campos, "procedimiento")
+    conclusion = obtener_campo(campos, "conclusion")
+    repuestos = obtener_campo(campos, "repuestos")
+    repuestos_recomendados = obtener_campo(
+        campos, "repuestos_recomendados"
+    )
+    pendiente = obtener_campo(campos, "pendiente")
+
+    # No se asignan códigos sin equivalencias técnicas confirmadas.
+    motivo_id = NO_REGISTRADO
+    causa_id = NO_REGISTRADO
+
+    resultado = clasificar_resultado(conclusion)
+
+    ficha = {
+        "reporte_id": reporte_id,
+        "origen": obtener_campo(campos, "origen"),
+        "motivo_id": motivo_id,
+        "causa_id": causa_id,
+        "acciones": procedimiento,
+        "resultado": resultado,
+        "repuestos_usados": repuestos,
+        "repuestos_recomendados": repuestos_recomendados,
+        "pendiente": pendiente,
+        "tiempo_sitio": NO_REGISTRADO,
+        "calidad": {
+            "sin_causa": causa == NO_REGISTRADO,
+            "sin_resultado": conclusion == NO_REGISTRADO,
+            "procedimiento_vago": procedimiento == NO_REGISTRADO,
+        },
+        "evidencias": {
+            "motivo_id": evidencia(motivo, reporte_id),
+            "causa_id": evidencia(causa, reporte_id),
+            "acciones": evidencia(procedimiento, reporte_id),
+            "resultado": evidencia(conclusion, reporte_id),
+            "repuestos_usados": evidencia(repuestos, reporte_id),
+            "repuestos_recomendados": evidencia(
+                repuestos_recomendados, reporte_id
+            ),
+            "pendiente": evidencia(pendiente, reporte_id),
+            "tiempo_sitio": NO_REGISTRADO,
+        },
+    }
+
+    return ficha
+
+
+def renderizar_ficha(ficha: dict[str, Any]) -> str:
+    """Convierte una ficha en un documento Markdown."""
+    lineas = [
+        f"# Ficha técnica {ficha['reporte_id']}",
+        "",
+        "## Identificación",
+        "",
+        f"- reporte_id: {ficha['reporte_id']}",
+        f"- origen: {ficha['origen']}",
+        "",
+        "## Información técnica",
+        "",
+    ]
+
+    for campo in CAMPOS_FICHA:
+        lineas.append(f"- {campo}: {ficha[campo]}")
+
+    lineas.extend([
+        "",
+        "## Calidad de la información",
+        "",
+    ])
+
+    for campo, valor in ficha["calidad"].items():
+        lineas.append(f"- {campo}: {str(valor).lower()}")
+
+    lineas.extend([
+        "",
+        "## Evidencias",
+        "",
+    ])
+
+    for campo in CAMPOS_FICHA:
+        lineas.append(f"- {campo}: {ficha['evidencias'][campo]}")
+
+    return "\n".join(lineas) + "\n"
+
+
+def guardar_si_cambia(ruta: Path, contenido: str) -> None:
+    """Evita reescribir archivos cuyo contenido no cambió."""
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+
+    if ruta.is_file():
+        anterior = ruta.read_text(encoding="utf-8")
+        if anterior == contenido:
+            return
+
+    ruta.write_text(contenido, encoding="utf-8")
+
+
+def registrar_metricas(
+    ruta: Path,
+    perfil: str,
+    reportes: int,
+    tokens_entrada: int,
+    tokens_salida: int,
+    duracion: float,
+    errores: int,
+) -> None:
+    """Registra métricas del procesamiento local."""
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    existe = ruta.is_file()
+
+    with ruta.open("a", newline="", encoding="utf-8") as archivo:
+        escritor = csv.DictWriter(
+            archivo,
+            fieldnames=COLUMNAS_METRICAS,
+        )
+
+        if not existe:
+            escritor.writeheader()
+
+        escritor.writerow({
+            "fecha_utc": datetime.now(timezone.utc).isoformat(),
+            "perfil": perfil,
+            "lote": 1,
+            "reportes": reportes,
+            "tokens_entrada": tokens_entrada,
+            "tokens_salida": tokens_salida,
+            "costo_usd": "no_aplica_procesamiento_local",
+            "duracion_segundos": round(duracion, 3),
+            "errores": errores,
+        })
+
+
+def ejecutar(
+    fuentes: Path,
+    salida: Path,
+    perfil: str,
+    metricas: Path,
+    max_reportes: int | None,
+) -> int:
+    """Procesa reportes y genera sus fichas locales."""
+
+    if not fuentes.is_dir():
+        raise ValueError(f"No existe el directorio de fuentes: {fuentes}")
+
+    rutas = sorted(
+        ruta for ruta in fuentes.glob("R-*.md")
+        if ruta.is_file()
+    )
+
+    if not rutas:
+        raise ValueError(f"No se encontraron reportes en {fuentes}.")
+
+    if max_reportes is not None:
+        if max_reportes < 1:
+            raise ValueError("--max-reportes debe ser positivo.")
+        rutas = rutas[:max_reportes]
+
+    inicio = time.perf_counter()
+    tokens_entrada = 0
+    tokens_salida = 0
+    errores = 0
+
+    for ruta in rutas:
+        try:
+            campos = leer_reporte(ruta)
+            ficha = construir_ficha(campos, ruta.stem)
+            contenido = renderizar_ficha(ficha)
+
+            guardar_si_cambia(
+                salida / f"{ruta.stem}.md",
+                contenido,
+            )
+
+            tokens_entrada += (
+                len(ruta.read_text(encoding="utf-8")) + 3
+            ) // 4
+
+            tokens_salida += (len(contenido) + 3) // 4
+
+            print(f"Ficha generada: {ruta.stem}")
+
+        except (OSError, ValueError, KeyError) as error:
+            errores += 1
+            print(f"Error en {ruta.name}: {error}", file=sys.stderr)
+
+    duracion = time.perf_counter() - inicio
+
+    registrar_metricas(
+        metricas,
+        perfil,
+        len(rutas),
+        tokens_entrada,
+        tokens_salida,
+        duracion,
+        errores,
+    )
+
+    print(
+        f"Proceso terminado: reportes={len(rutas)}, "
+        f"errores={errores}, duracion={duracion:.2f}s"
+    )
+
+    return 1 if errores else 0
+
+
+def main(argumentos: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description="Generación de fichas técnicas MATRIX."
+    )
+
+    parser.add_argument("--fuentes", type=Path, required=True)
+    parser.add_argument("--salida", type=Path, required=True)
+    parser.add_argument(
+        "--perfil",
+        choices=("claude", "deepseek"),
+        default="claude",
+    )
+    parser.add_argument(
+        "--metricas",
+        type=Path,
+        default=Path("metricas/fichas.csv"),
+    )
+    parser.add_argument("--max-reportes", type=int)
+
+    opciones = parser.parse_args(argumentos)
+
+    try:
+        return ejecutar(
+            opciones.fuentes,
+            opciones.salida,
+            opciones.perfil,
+            opciones.metricas,
+            opciones.max_reportes,
+        )
+    except (OSError, ValueError) as error:
+        print(f"Error: {error}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
