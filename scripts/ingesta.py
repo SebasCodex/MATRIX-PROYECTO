@@ -594,6 +594,84 @@ def clave_lote(
     return f"{perfil}:{numero:03d}:{digest.hexdigest()}"
 
 
+def huella_fuente(reporte: dict[str, Any]) -> str:
+    return hashlib.sha256(reporte["contenido"].encode("utf-8")).hexdigest()
+
+
+def planificar_lotes(
+    reportes: list[dict[str, Any]],
+    perfil: str,
+    lote_tamano: int,
+    modelo: str,
+    version: str,
+    estado: dict[str, Any],
+) -> list[tuple[int, list[dict[str, Any]]]]:
+    reportes_por_id = {reporte["id"]: reporte for reporte in reportes}
+    entradas = [
+        (identificador, lote)
+        for identificador, lote in estado["lotes"].items()
+        if lote.get("perfil") == perfil
+    ]
+    numero_maximo = 0
+    completados: set[str] = set()
+    lotes_pendientes: list[tuple[int, list[dict[str, Any]]]] = []
+    ids_en_lotes_pendientes: set[str] = set()
+    for identificador, estado_lote in entradas:
+        numero = int(estado_lote.get("lote", 0))
+        numero_maximo = max(numero_maximo, numero)
+        if estado_lote.get("modelo") != modelo or estado_lote.get("version") != version:
+            if estado_lote.get("estado") in {"en_progreso", "fallido"}:
+                raise ValueError(
+                    f"Hay un lote {estado_lote.get('estado')} de {perfil} "
+                    "con otra versión de modelo; revísalo antes de continuar."
+                )
+            continue
+        ids = estado_lote.get("reportes", [])
+        if not isinstance(ids, list) or not all(isinstance(item, str) for item in ids):
+            raise ValueError(f"Estado de lote inválido para {perfil}: {identificador}")
+        if estado_lote.get("estado") == "completado":
+            huellas = estado_lote.get("huellas_fuente", {})
+            for reporte_id in ids:
+                reporte = reportes_por_id.get(reporte_id)
+                if reporte is None:
+                    continue
+                huella_anterior = huellas.get(reporte_id)
+                if huella_anterior and huella_anterior != huella_fuente(reporte):
+                    raise ValueError(
+                        f"{reporte_id} cambió después de completar un lote; "
+                        "no se reingesta automáticamente para evitar un cargo duplicado."
+                    )
+                completados.add(reporte_id)
+        elif estado_lote.get("estado") in {"en_progreso", "fallido"}:
+            lote = [reportes_por_id.get(reporte_id) for reporte_id in ids]
+            if any(reporte is None for reporte in lote):
+                raise ValueError(
+                    f"Faltan fuentes del lote {numero:03d} {perfil}; "
+                    "restaura las fuentes antes de reintentar."
+                )
+            fuentes_lote = [reporte for reporte in lote if reporte is not None]
+            if clave_lote(fuentes_lote, perfil, numero, modelo, version) != identificador:
+                raise ValueError(
+                    f"Las fuentes del lote {numero:03d} {perfil} cambiaron; "
+                    "revisa el cargo antes de continuar."
+                )
+            lotes_pendientes.append((numero, fuentes_lote))
+            ids_en_lotes_pendientes.update(ids)
+
+    nuevas = [
+        reporte
+        for reporte in reportes
+        if reporte["id"] not in completados
+        and reporte["id"] not in ids_en_lotes_pendientes
+    ]
+    siguiente = numero_maximo + 1
+    for inicio in range(0, len(nuevas), lote_tamano):
+        lote = nuevas[inicio:inicio + lote_tamano]
+        lotes_pendientes.append((siguiente, lote))
+        siguiente += 1
+    return sorted(lotes_pendientes, key=lambda elemento: elemento[0])
+
+
 def actualizar_wiki(
     wiki: Path,
     perfil: str,
@@ -682,6 +760,10 @@ def ejecutar_lote_simulado(
         "version": version,
         "lote": f"{lote_id:03d}",
         "reportes": [item["id"] for item in lote],
+        "huellas_fuente": {
+            item["id"]: huella_fuente(item)
+            for item in lote
+        },
         "actualizado_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
     }
     guardar_estado_lotes(estado_path, estado)
@@ -801,10 +883,7 @@ def ejecutar(
     reportes = leer_fuentes(fuentes, max_reportes)
     validar_fuentes_anonimizadas(fuentes, privados, reportes)
 
-    lotes = [
-        reportes[inicio:inicio + lote_tamano]
-        for inicio in range(0, len(reportes), lote_tamano)
-    ]
+    lotes_fuente = math.ceil(len(reportes) / lote_tamano)
     salidas = {
         "claude-sim": "wiki-claude",
         "deepseek-sim": "wiki-deepseek",
@@ -812,15 +891,23 @@ def ejecutar(
     tarifas_perfiles = tarifas["perfiles"]
     estado_lotes = cargar_estado_lotes(estado_lotes_path)
     procesados = 0
-    for numero_lote, lote in enumerate(lotes, start=1):
-        for perfil in perfiles_modo:
-            wiki = salida_raiz / salidas[perfil]
-            modelo = perfiles_simulados[perfil].get("modelo_id")
-            if not isinstance(modelo, str) or not modelo:
-                raise ValueError(f"Falta modelo_id en config/modelos.json para {perfil}.")
-            version = perfiles_simulados[perfil].get("version")
-            if not isinstance(version, str) or not version:
-                raise ValueError(f"Falta version en config/modelos.json para {perfil}.")
+    for perfil in perfiles_modo:
+        wiki = salida_raiz / salidas[perfil]
+        modelo = perfiles_simulados[perfil].get("modelo_id")
+        if not isinstance(modelo, str) or not modelo:
+            raise ValueError(f"Falta modelo_id en config/modelos.json para {perfil}.")
+        version = perfiles_simulados[perfil].get("version")
+        if not isinstance(version, str) or not version:
+            raise ValueError(f"Falta version en config/modelos.json para {perfil}.")
+        lotes = planificar_lotes(
+            reportes,
+            perfil,
+            lote_tamano,
+            modelo,
+            version,
+            estado_lotes,
+        )
+        for numero_lote, lote in lotes:
             if ejecutar_lote_simulado(
                 lote, reportes, perfil, wiki, registro_lotes,
                 tarifas_perfiles[perfil], numero_lote, esquema,
@@ -830,11 +917,11 @@ def ejecutar(
             ):
                 procesados += 1
                 print(
-                    f"Lote {numero_lote}/{len(lotes)} {perfil}: "
-                    f"{len(lote)} reportes; modelo={modelo}; modo={modo}."
+                    f"Lote {numero_lote} {perfil}: {len(lote)} reportes; "
+                    f"modelo={modelo}; modo={modo}."
                 )
     print(
-        f"Ingesta terminada: reportes={len(reportes)}, lotes={len(lotes)}, "
+        f"Ingesta terminada: reportes={len(reportes)}, lotes={lotes_fuente}, "
         f"perfiles={','.join(perfiles_modo)}, modo={modo}, "
         f"lotes_nuevos={procesados}."
     )

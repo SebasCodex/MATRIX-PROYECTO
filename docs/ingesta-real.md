@@ -6,7 +6,9 @@
 escribe un registro CSV de tokens, costo y duración. El estado
 `metricas/estado_ingesta.json` guarda cada lote con una huella de su contenido:
 los lotes completados no se vuelven a procesar ni generan una segunda fila de
-métricas al repetir el comando.
+métricas al repetir el comando. Cada fuente completada conserva además su huella:
+al llegar reportes nuevos se asignan a lotes siguientes sin reingestar los IDs ya
+completados, y una fuente modificada se detiene para evitar un cargo duplicado.
 
 El repositorio todavía no habilita llamadas reales: `config/modelos.json` tiene
 `modo_real_habilitado: false`, IDs de modelo vacíos y estados pendientes; las
@@ -141,9 +143,15 @@ Se procesaron las diez fichas sintéticas existentes en
 `pruebas/datos_esquema/fichas_sinteticas/`, un lote por perfil, en directorios
 temporales. La repetición omitió ambos lotes completados. Los tokens son
 estimados por caracteres/4 y los costos usan las tarifas de ejemplo, no llamadas
-de modelo. La proyección lineal de 706 fichas es USD 3.160480 para `claude-sim`
-y USD 0.119844 para `deepseek-sim`. Ambas quedan debajo de los topes configurados
-de USD 80 y USD 15, pero no son precios reales ni confirman el saldo disponible.
-`control_gasto.py` calculó topes ilustrativos de USD 0.044766 y USD 0.001698 por
-lote de diez fichas y gasto real acumulado cero. No iniciar la corrida real hasta
-confirmar tarifas autorizadas y saldo con la coordinación responsable.
+de modelo.
+
+| Perfil | Reportes | Tokens entrada | Tokens salida | Costo simulado | Tiempo | Proyección costo / 706 |
+|---|---:|---:|---:|---:|---:|---:|
+| `claude-sim` | 10 | 2,242 | 2,536 | USD 0.04476600 | 0.031120 s | USD 3.160480 |
+| `deepseek-sim` | 10 | 2,242 | 2,547 | USD 0.00169750 | 0.032750 s | USD 0.119844 |
+
+`control_gasto.py` calculó esos máximos ilustrativos por lote, con gasto real
+acumulado cero. Las proyecciones lineales quedan por debajo de los topes
+configurados de USD 80 y USD 15, pero no son precios reales ni confirman el saldo
+disponible. No iniciar la corrida real hasta confirmar tarifas autorizadas y
+saldo con la coordinación responsable.

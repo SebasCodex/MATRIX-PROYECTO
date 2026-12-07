@@ -215,7 +215,8 @@ class PruebasIngesta(unittest.TestCase):
             )
             self.assertEqual(reanudada.returncode, 0, reanudada.stderr)
             self.assertIn("lotes_nuevos=0", reanudada.stdout)
-            self.assertIn("ya completado", reanudada.stdout)
+            with registro.open("r", encoding="utf-8", newline="") as archivo:
+                self.assertEqual(len(list(csv.DictReader(archivo))), 2)
 
             ids_fuente = {ruta.stem for ruta in fuentes.glob("R-*.md")}
             self.assertEqual(len(ids_fuente), 5)
@@ -285,6 +286,50 @@ class PruebasIngesta(unittest.TestCase):
                 {lote["estado"] for lote in estado["lotes"].values()},
                 {"completado"},
             )
+
+            fuente_existente = sorted(fuentes.glob("R-*.md"))[0]
+            identificador_existente = fuente_existente.stem
+            identificador_nuevo = "R-999999"
+            contenido_nuevo = fuente_existente.read_text(
+                encoding="utf-8"
+            ).replace(identificador_existente, identificador_nuevo)
+            (fuentes / f"{identificador_nuevo}.md").write_text(
+                contenido_nuevo,
+                encoding="utf-8",
+            )
+            incremental = ejecutar(
+                str(RAIZ / "scripts" / "ingesta.py"),
+                "--fuentes", str(fuentes),
+                "--datos-privados", str(privados),
+                "--esquema", str(RAIZ / "esquema"),
+                "--tarifas", str(RAIZ / "config" / "tarifas.json"),
+                "--salida-raiz", str(wikis),
+                "--registro-lotes", str(registro),
+                "--estado-lotes", str(estado_lotes),
+                "--lote", "10",
+                cwd=base,
+            )
+            self.assertEqual(incremental.returncode, 0, incremental.stderr)
+            self.assertIn("lotes_nuevos=2", incremental.stdout)
+            with registro.open("r", encoding="utf-8", newline="") as archivo:
+                filas_incrementales = list(csv.DictReader(archivo))
+            filas_nuevas = [
+                fila for fila in filas_incrementales
+                if fila["reportes"] == identificador_nuevo
+            ]
+            self.assertEqual(len(filas_incrementales), 4)
+            self.assertEqual(len(filas_nuevas), 2)
+            self.assertTrue(all(fila["lote"] == "002" for fila in filas_nuevas))
+            for nombre in ("wiki-claude", "wiki-deepseek"):
+                wiki = wikis / nombre
+                pagina_actualizada = next(
+                    ruta for ruta in wiki.glob("falla-*.md")
+                    if identificador_nuevo in ruta.read_text(encoding="utf-8")
+                )
+                texto_actualizado = pagina_actualizada.read_text(encoding="utf-8")
+                self.assertIn(f"[{identificador_existente}]", texto_actualizado)
+                self.assertIn(f"[{identificador_nuevo}]", texto_actualizado)
+                self.assertIn("reportes clasificados: 6", texto_actualizado)
 
             resultado_real = ejecutar(
                 str(RAIZ / "scripts" / "ingesta.py"),
