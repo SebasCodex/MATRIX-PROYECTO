@@ -1,24 +1,33 @@
-"""Ingiere fuentes anonimizadas en wikis simuladas o, con autorización, mediante API."""
+"""Ingiere fuentes anonimizadas en wikis simuladas; el modo real sigue bloqueado."""
 
 from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
 import math
 import re
 import sys
 import time
-from collections import Counter, defaultdict
+from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 from comun import campo_canonico, leer_markdown, normalizar, quitar_acentos
+from catalogos import (
+    cargar_catalogo,
+    clasificar_texto,
+    nombre_archivo_motivo,
+)
 from verificar_anonimizacion import claves_de_busqueda, leer_csv_privado
 from anonimizar import COLUMNAS_TABLA
 
 
+RAIZ = Path(__file__).resolve().parents[1]
+RUTA_CATALOGO_MOTIVOS = RAIZ / "config" / "catalogos" / "motivos.json"
+RUTA_ESQUEMA_WIKI = RAIZ / "config" / "esquema_wiki.json"
 COLUMNAS_LOTES = [
     "fecha_utc",
     "modo",
@@ -36,6 +45,7 @@ COLUMNAS_LOTES = [
 ]
 REGEX_REPORTE = re.compile(r"^R-\d{6}\.md$")
 REGEX_CITA = re.compile(r"\[(R-\d{6})\]")
+VALORES_AUSENTES = {"", "no registrado", "n/a", "na", "null", "none"}
 
 
 def cargar_json(ruta: Path) -> dict[str, Any]:
@@ -141,7 +151,20 @@ def slug(texto: str, limite: int = 72) -> str:
 
 
 def campo_o_no_registrado(campos: dict[str, str], clave: str) -> str:
-    return campos.get(clave, "").strip() or "no registrado"
+    valor = campos.get(clave, "").strip()
+    if not valor and clave == "linea":
+        valor = next(
+            (
+                contenido.strip()
+                for etiqueta, contenido in campos.items()
+                if normalizar(etiqueta) in {
+                    "linea de impresion",
+                    "linea de produccion",
+                }
+            ),
+            "",
+        )
+    return valor or "no registrado"
 
 
 def codigo_maquina(campos: dict[str, str]) -> str:
@@ -169,6 +192,7 @@ def crear_paginas_simuladas(
     todos: list[dict[str, Any]],
     perfil: str,
     modo: str,
+    catalogo_motivos_path: Path = RUTA_CATALOGO_MOTIVOS,
 ) -> dict[str, tuple[str, set[str], set[str]]]:
     tipo_por_clave = {
         "motivo": ("falla", "Falla"),
@@ -180,44 +204,103 @@ def crear_paginas_simuladas(
         "frecuencia": ("frecuencia", "Frecuencia"),
     }
     agregados: dict[str, dict[str, Any]] = {}
-    frecuencias = Counter(
-        slug(campo_o_no_registrado(item["campos"], "motivo"))
+    catalogo_motivos = cargar_catalogo(catalogo_motivos_path)
+    motivo_por_reporte = {
+        item["id"]: clasificar_texto(
+            campo_o_no_registrado(item["campos"], "motivo"),
+            catalogo_motivos,
+        )
         for item in todos
+    }
+    catalogo_por_id = {
+        item["id"]: item
+        for item in catalogo_motivos["motivos"]
+    }
+    ids_frecuencia: dict[str, set[str]] = defaultdict(set)
+    reportes_por_motivo: dict[str, set[str]] = defaultdict(set)
+    variantes_por_motivo: dict[str, dict[str, set[str]]] = defaultdict(
+        lambda: defaultdict(set)
     )
-    ids_frecuencia: dict[str, list[str]] = defaultdict(list)
     for item in todos:
-        clave = slug(campo_o_no_registrado(item["campos"], "motivo"))
-        ids_frecuencia[clave].append(item["id"])
+        motivo_id = motivo_por_reporte[item["id"]]["motivo_id"]
+        ids_frecuencia[motivo_id].add(item["id"])
+        reportes_por_motivo[motivo_id].add(item["id"])
+        variante = campo_o_no_registrado(item["campos"], "motivo")
+        variantes_por_motivo[motivo_id][variante].add(item["id"])
+
+    esquema_wiki = cargar_json(RUTA_ESQUEMA_WIKI)
+    niveles = esquema_wiki["niveles_conocimiento"]
+
+    def nivel_conocimiento(cantidad: int) -> str:
+        aplicables = [
+            (regla["minimo_reportes"], nivel)
+            for nivel, regla in niveles.items()
+            if cantidad >= regla["minimo_reportes"]
+        ]
+        return max(aplicables)[1] if aplicables else "registrado"
 
     for registro in lote:
         campos = registro["campos"]
         report_id = registro["id"]
+        motivo = motivo_por_reporte[report_id]
         valores = {
-            "motivo": campo_o_no_registrado(campos, "motivo"),
+            "motivo": motivo["nombre"],
             "modelo": campo_o_no_registrado(campos, "modelo"),
             "maquina": codigo_maquina(campos),
             "procedimiento": campo_o_no_registrado(campos, "procedimiento"),
             "repuestos": campo_o_no_registrado(campos, "repuestos"),
             "recomendaciones": campo_o_no_registrado(campos, "recomendaciones"),
-            "frecuencia": campo_o_no_registrado(campos, "motivo"),
+            "frecuencia": motivo["nombre"],
         }
         for clave, valor in valores.items():
             tipo, titulo = tipo_por_clave[clave]
-            ruta = f"{tipo}-{slug(valor)}.md"
+            if clave in {"motivo", "frecuencia"}:
+                ruta = nombre_archivo_motivo(
+                    motivo["motivo_id"],
+                    motivo["nombre"],
+                    tipo,
+                )
+            else:
+                ruta = f"{tipo}-{slug(valor)}.md"
             if ruta not in agregados:
                 agregados[ruta] = {
                     "tipo": tipo,
-                    "titulo": f"{titulo}: {valor} [{report_id}]",
+                    "titulo": (
+                        valor if clave in {"motivo", "frecuencia"}
+                        else f"{titulo}: {valor} [{report_id}]"
+                    ),
                     "lineas": [],
                     "enlaces": set(),
+                    "catalogo_id": (
+                        motivo["motivo_id"]
+                        if clave in {"motivo", "frecuencia"}
+                        else None
+                    ),
+                    "reportes_motivo": set(),
+                    "variantes_motivo": defaultdict(set),
                 }
+            if clave == "motivo":
+                datos = agregados[ruta]
+                motivo_id = motivo["motivo_id"]
+                datos["reportes_motivo"].update(
+                    reportes_por_motivo[motivo_id]
+                )
+                for variante, reportes_variante in variantes_por_motivo[
+                    motivo_id
+                ].items():
+                    datos["variantes_motivo"][variante].update(
+                        reportes_variante
+                    )
             if clave == "frecuencia":
-                ids = ids_frecuencia[slug(valor)]
+                ids = sorted(ids_frecuencia[motivo["motivo_id"]])
                 lista_citas = " ".join(f"[{reporte}]" for reporte in ids)
                 texto = (
-                    f"- Motivo «{valor}»: {frecuencias[slug(valor)]} reportes "
+                    f"- {valor}: {len(ids)} reportes "
                     f"en las fuentes seleccionadas. {lista_citas}"
                 )
+            elif clave == "motivo":
+                observado = campo_o_no_registrado(campos, "motivo")
+                texto = f"- Motivo observado: «{observado}» [{report_id}]"
             else:
                 etiqueta = {
                     "motivo": "Motivo",
@@ -229,23 +312,76 @@ def crear_paginas_simuladas(
                 }[clave]
                 texto = f"- {etiqueta}: {valor} [{report_id}]"
             agregados[ruta]["lineas"].append(texto)
+            if clave == "motivo":
+                for campo, etiqueta in (
+                    ("linea", "Línea"),
+                    ("causa", "Causa"),
+                    ("procedimiento", "Procedimiento"),
+                    ("conclusion", "Resultado"),
+                    ("repuestos", "Repuestos"),
+                ):
+                    valor = campo_o_no_registrado(campos, campo)
+                    if normalizar(valor) not in VALORES_AUSENTES:
+                        agregados[ruta]["lineas"].append(
+                            f"- {etiqueta}: {valor} [{report_id}]"
+                        )
             enlaces = set(links_reporte(campos))
             enlaces.discard(f"[[{Path(ruta).stem}]]")
             agregados[ruta]["enlaces"].update(enlaces)
 
     resultado: dict[str, tuple[str, set[str], set[str]]] = {}
     for ruta, datos in agregados.items():
+        metadatos = [
+            "---",
+            f"tipo: {datos['tipo']}",
+            f"origen: {modo}",
+            f"perfil: {perfil}",
+        ]
+        if datos["catalogo_id"]:
+            conteo = len(ids_frecuencia[datos["catalogo_id"]])
+            metadatos.extend([
+                f"catalogo_id: {datos['catalogo_id']}",
+                f"nivel_conocimiento: {nivel_conocimiento(conteo)}",
+                "para_capacitacion: false",
+            ])
+        metadatos.append("---")
         frontmatter = (
             "---\n"
-            f"tipo: {datos['tipo']}\n"
-            f"origen: {modo}\n"
-            f"perfil: {perfil}\n"
-            "---\n"
+            + "\n".join(metadatos[1:-1])
+            + "\n---\n"
         )
+        secciones = []
+        if datos["tipo"] == "falla":
+            catalogo_motivo = catalogo_por_id[datos["catalogo_id"]]
+            reportes_motivo = sorted(datos["reportes_motivo"])
+            citas_motivo = " ".join(
+                f"[{reporte}]" for reporte in reportes_motivo
+            )
+            variantes = [
+                f"- «{variante}» — casos: {len(reportes)} "
+                + " ".join(f"[{reporte}]" for reporte in sorted(reportes))
+                for variante, reportes in sorted(
+                    datos["variantes_motivo"].items(),
+                    key=lambda elemento: (normalizar(elemento[0]), elemento[0]),
+                )
+            ]
+            secciones.extend([
+                "## Descripción",
+                (
+                    f"- Descripción canónica del catálogo: "
+                    f"{catalogo_motivo['definicion']} — reportes clasificados: "
+                    f"{len(reportes_motivo)} {citas_motivo}"
+                ),
+                "",
+                "## Variantes observadas",
+                *variantes,
+                "",
+            ])
         lineas = [
             frontmatter.rstrip(),
             f"# {datos['titulo']}",
             "",
+            *secciones,
             "## Evidencia",
             *sorted(set(datos["lineas"])),
             "",
@@ -263,44 +399,84 @@ def fusionar_pagina(anterior: str, nueva: str) -> str:
         raise ValueError("No se mezcla una wiki existente sin metadatos de origen.")
     lineas_anteriores = anterior.rstrip().splitlines()
     lineas_nuevas = nueva.rstrip().splitlines()
-    if lineas_anteriores[0:5] != lineas_nuevas[0:5]:
-        raise ValueError("La página existente tiene metadatos incompatibles.")
-    encabezado = lineas_anteriores[:5]
-    seccion_evidencia = "## Evidencia"
-    seccion_enlaces = "## Enlaces"
 
-    def extraer(lineas: list[str], inicio: str, fin: str) -> list[str]:
-        try:
-            indice_inicio = lineas.index(inicio)
-        except ValueError:
-            return []
-        try:
-            indice_fin = lineas.index(fin, indice_inicio + 1)
-        except ValueError:
-            indice_fin = len(lineas)
-        return [linea for linea in lineas[indice_inicio + 1:indice_fin] if linea]
+    def separar_encabezado(lineas: list[str]) -> tuple[list[str], list[str], dict[str, str]]:
+        if not lineas or lineas[0].strip() != "---":
+            raise ValueError("La página existente no tiene encabezado YAML.")
+        cierre = next(
+            (
+                indice for indice in range(1, len(lineas))
+                if lineas[indice].strip() == "---"
+            ),
+            None,
+        )
+        if cierre is None:
+            raise ValueError("La página existente tiene encabezado YAML incompleto.")
+        metadatos = {}
+        for linea in lineas[1:cierre]:
+            if ":" not in linea:
+                raise ValueError("La página existente tiene metadatos YAML inválidos.")
+            clave, valor = linea.split(":", 1)
+            metadatos[clave.strip()] = valor.strip()
+        return lineas[:cierre + 1], lineas[cierre + 1:], metadatos
 
-    evidencia = list(dict.fromkeys(
-        extraer(lineas_anteriores, seccion_evidencia, seccion_enlaces)
-        + extraer(lineas_nuevas, seccion_evidencia, seccion_enlaces)
-    ))
-    enlaces = list(dict.fromkeys(
-        extraer(lineas_anteriores, seccion_enlaces, "")
-        + extraer(lineas_nuevas, seccion_enlaces, "")
-    ))
-    titulo = next((linea for linea in lineas_anteriores if linea.startswith("# ")), None)
+    _, cuerpo_anterior, metadatos_anteriores = separar_encabezado(
+        lineas_anteriores
+    )
+    encabezado_nuevo, cuerpo_nuevo, metadatos_nuevos = separar_encabezado(
+        lineas_nuevas
+    )
+    for clave in ("tipo", "origen", "perfil", "catalogo_id"):
+        if metadatos_anteriores.get(clave) != metadatos_nuevos.get(clave):
+            raise ValueError("La página existente tiene metadatos incompatibles.")
+    encabezado = encabezado_nuevo
+    def extraer_secciones(lineas: list[str]) -> tuple[list[str], dict[str, list[str]]]:
+        orden: list[str] = []
+        secciones: dict[str, list[str]] = {}
+        actual: str | None = None
+        for linea in lineas:
+            if linea.startswith("## "):
+                actual = linea
+                orden.append(actual)
+                secciones[actual] = []
+            elif actual is not None and linea:
+                secciones[actual].append(linea)
+        return orden, secciones
+
+    orden_anterior, secciones_anteriores = extraer_secciones(cuerpo_anterior)
+    orden_nuevo, secciones_nuevas = extraer_secciones(cuerpo_nuevo)
+    orden = list(dict.fromkeys(orden_nuevo + orden_anterior))
+    secciones_reemplazadas = {
+        "## Descripción",
+        "## Variantes observadas",
+    }
+    if metadatos_nuevos.get("tipo") == "frecuencia":
+        secciones_reemplazadas.add("## Evidencia")
+    secciones = [
+        linea
+        for encabezado in orden
+        for linea in (
+            encabezado,
+            *dict.fromkeys(
+                secciones_nuevas.get(encabezado, [])
+                if encabezado in secciones_reemplazadas
+                else (
+                    secciones_anteriores.get(encabezado, [])
+                    + secciones_nuevas.get(encabezado, [])
+                )
+            ),
+            "",
+        )
+    ]
+    titulo = next((linea for linea in cuerpo_anterior if linea.startswith("# ")), None)
     if titulo is None:
-        titulo = next((linea for linea in lineas_nuevas if linea.startswith("# ")), "")
+        titulo = next((linea for linea in cuerpo_nuevo if linea.startswith("# ")), "")
     return (
         "\n".join([
             *encabezado,
             titulo,
             "",
-            seccion_evidencia,
-            *evidencia,
-            "",
-            seccion_enlaces,
-            *enlaces,
+            *secciones,
         ]).rstrip()
         + "\n"
     )
@@ -381,6 +557,43 @@ def guardar_registro(
         escritor.writerow(fila)
 
 
+def cargar_estado_lotes(ruta: Path) -> dict[str, Any]:
+    if not ruta.is_file():
+        return {"version": 1, "lotes": {}}
+    estado = cargar_json(ruta)
+    if estado.get("version") != 1 or not isinstance(estado.get("lotes"), dict):
+        raise ValueError(f"Formato de estado de lotes incompatible: {ruta}")
+    return estado
+
+
+def guardar_estado_lotes(ruta: Path, estado: dict[str, Any]) -> None:
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    temporal = ruta.with_name(f".{ruta.name}.tmp")
+    temporal.write_text(
+        json.dumps(estado, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    temporal.replace(ruta)
+
+
+def clave_lote(
+    lote: list[dict[str, Any]],
+    perfil: str,
+    numero: int,
+    modelo: str,
+    version: str,
+) -> str:
+    digest = hashlib.sha256()
+    digest.update(perfil.encode("utf-8"))
+    digest.update(str(numero).encode("ascii"))
+    digest.update(modelo.encode("utf-8"))
+    digest.update(version.encode("utf-8"))
+    for reporte in lote:
+        digest.update(reporte["id"].encode("ascii"))
+        digest.update(reporte["contenido"].encode("utf-8"))
+    return f"{perfil}:{numero:03d}:{digest.hexdigest()}"
+
+
 def actualizar_wiki(
     wiki: Path,
     perfil: str,
@@ -441,7 +654,37 @@ def ejecutar_lote_simulado(
     tarifas: dict[str, Any],
     lote_id: int,
     esquema: str,
-) -> None:
+    modelo: str,
+    version: str,
+    estado_path: Path,
+    estado: dict[str, Any],
+    *,
+    reintentar_fallidos: bool = False,
+) -> bool:
+    identificador = clave_lote(lote, perfil, lote_id, modelo, version)
+    estado_lote = estado["lotes"].get(identificador, {})
+    if estado_lote.get("estado") == "completado":
+        print(f"Lote {lote_id:03d} {perfil}: ya completado; no se vuelve a procesar.")
+        return False
+    if estado_lote.get("estado") in {"en_progreso", "fallido"}:
+        if not reintentar_fallidos:
+            raise ValueError(
+                f"El lote {lote_id:03d} {perfil} quedó "
+                f"{estado_lote['estado']}; revisa el resultado antes de "
+                "reintentar. Usa --reintentar-fallidos solo tras confirmar "
+                "que no hubo un cargo."
+            )
+
+    estado["lotes"][identificador] = {
+        "estado": "en_progreso",
+        "perfil": perfil,
+        "modelo": modelo,
+        "version": version,
+        "lote": f"{lote_id:03d}",
+        "reportes": [item["id"] for item in lote],
+        "actualizado_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    }
+    guardar_estado_lotes(estado_path, estado)
     inicio = time.perf_counter()
     antes = {
         ruta.relative_to(wiki).as_posix(): ruta.read_bytes()
@@ -457,7 +700,7 @@ def ejecutar_lote_simulado(
     tokens_salida = estimar_tokens(texto_salida)
     costo = costo_usd(tokens_entrada, tokens_salida, tarifas)
     marca = datetime.now(timezone.utc).isoformat(timespec="seconds")
-    error = ""
+    error: Exception | None = None
     try:
         actualizar_wiki(
             wiki,
@@ -474,26 +717,41 @@ def ejecutar_lote_simulado(
             simulado=True,
         )
     except Exception as excepcion:
-        error = f"{type(excepcion).__name__}: {excepcion}"
-        raise
-    finally:
-        duracion = time.perf_counter() - inicio
-        creados, modificados = archivos_modificados(antes, wiki)
-        guardar_registro(registro_lotes, {
-            "fecha_utc": marca,
-            "modo": "simulado",
-            "perfil": perfil,
-            "modelo": "claude-sim" if perfil == "claude-sim" else "deepseek-sim",
-            "lote": f"{lote_id:03d}",
-            "reportes": ";".join(item["id"] for item in lote),
-            "tokens_entrada": tokens_entrada,
-            "tokens_salida": tokens_salida,
-            "costo_usd": f"{costo:.8f}",
-            "duracion_segundos": f"{duracion:.6f}",
-            "archivos_creados": ";".join(creados),
-            "archivos_modificados": ";".join(modificados),
-            "errores": error,
+        error = excepcion
+
+    duracion = time.perf_counter() - inicio
+    creados, modificados = archivos_modificados(antes, wiki)
+    guardar_registro(registro_lotes, {
+        "fecha_utc": marca,
+        "modo": "simulado",
+        "perfil": perfil,
+        "modelo": modelo,
+        "lote": f"{lote_id:03d}",
+        "reportes": ";".join(item["id"] for item in lote),
+        "tokens_entrada": tokens_entrada,
+        "tokens_salida": tokens_salida,
+        "costo_usd": f"{costo:.8f}",
+        "duracion_segundos": f"{duracion:.6f}",
+        "archivos_creados": ";".join(creados),
+        "archivos_modificados": ";".join(modificados),
+        "errores": (
+            f"{type(error).__name__}: {error}" if error is not None else ""
+        ),
+    })
+    if error is not None:
+        estado["lotes"][identificador].update({
+            "estado": "fallido",
+            "error": f"{type(error).__name__}: {error}",
+            "actualizado_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         })
+        guardar_estado_lotes(estado_path, estado)
+        raise error
+    estado["lotes"][identificador].update({
+        "estado": "completado",
+        "actualizado_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    })
+    guardar_estado_lotes(estado_path, estado)
+    return True
 
 
 def ejecutar(
@@ -507,11 +765,20 @@ def ejecutar(
     perfiles: list[str],
     lote_tamano: int,
     max_reportes: int | None,
+    modelos_path: Path = Path("config/modelos.json"),
+    estado_lotes_path: Path = Path("metricas/estado_ingesta.json"),
+    reintentar_fallidos: bool = False,
 ) -> int:
     if modo == "real":
+        modelos = cargar_json(modelos_path)
+        if modelos.get("modo_real_habilitado") is not True:
+            raise ValueError(
+                "El modo real está deshabilitado en config/modelos.json. "
+                "No se leyeron fuentes ni claves y no se hicieron llamadas de red."
+            )
         raise ValueError(
-            "El modo real está deshabilitado en este mockup. No se leyeron claves, "
-            "no se procesaron reportes ni se hicieron llamadas de red."
+            "El modo real requiere un adaptador de proveedor autorizado; "
+            "esta versión no realiza llamadas de red."
         )
     if lote_tamano < 1:
         raise ValueError("El tamaño del lote debe ser positivo.")
@@ -519,6 +786,11 @@ def ejecutar(
         perfiles_modo = [
             f"{perfil}-sim" for perfil in perfiles
         ]
+    modelos = cargar_json(modelos_path)
+    perfiles_simulados = modelos.get("perfiles_simulados", {})
+    for perfil in perfiles_modo:
+        if perfil not in perfiles_simulados:
+            raise ValueError(f"Falta configuración del perfil simulado {perfil}.")
 
     from verificar_esquema import verificar as verificar_esquema
 
@@ -538,20 +810,33 @@ def ejecutar(
         "deepseek-sim": "wiki-deepseek",
     }
     tarifas_perfiles = tarifas["perfiles"]
+    estado_lotes = cargar_estado_lotes(estado_lotes_path)
+    procesados = 0
     for numero_lote, lote in enumerate(lotes, start=1):
         for perfil in perfiles_modo:
             wiki = salida_raiz / salidas[perfil]
-            ejecutar_lote_simulado(
+            modelo = perfiles_simulados[perfil].get("modelo_id")
+            if not isinstance(modelo, str) or not modelo:
+                raise ValueError(f"Falta modelo_id en config/modelos.json para {perfil}.")
+            version = perfiles_simulados[perfil].get("version")
+            if not isinstance(version, str) or not version:
+                raise ValueError(f"Falta version en config/modelos.json para {perfil}.")
+            if ejecutar_lote_simulado(
                 lote, reportes, perfil, wiki, registro_lotes,
                 tarifas_perfiles[perfil], numero_lote, esquema,
-            )
-            print(
-                f"Lote {numero_lote}/{len(lotes)} {perfil}: "
-                f"{len(lote)} reportes; modo={modo}."
-            )
+                modelo, version,
+                estado_lotes_path, estado_lotes,
+                reintentar_fallidos=reintentar_fallidos,
+            ):
+                procesados += 1
+                print(
+                    f"Lote {numero_lote}/{len(lotes)} {perfil}: "
+                    f"{len(lote)} reportes; modelo={modelo}; modo={modo}."
+                )
     print(
         f"Ingesta terminada: reportes={len(reportes)}, lotes={len(lotes)}, "
-        f"perfiles={','.join(perfiles_modo)}, modo={modo}."
+        f"perfiles={','.join(perfiles_modo)}, modo={modo}, "
+        f"lotes_nuevos={procesados}."
     )
     return 0
 
@@ -564,6 +849,21 @@ def main(argumentos: list[str] | None = None) -> int:
     parser.add_argument("--salida-raiz", type=Path, default=Path("."))
     parser.add_argument("--registro-lotes", type=Path, default=Path("metricas/lotes.csv"))
     parser.add_argument("--tarifas", type=Path, default=Path("config/tarifas.json"))
+    parser.add_argument(
+        "--modelos",
+        type=Path,
+        default=Path(__file__).resolve().parents[1] / "config" / "modelos.json",
+    )
+    parser.add_argument(
+        "--estado-lotes",
+        type=Path,
+        default=Path("metricas/estado_ingesta.json"),
+    )
+    parser.add_argument(
+        "--reintentar-fallidos",
+        action="store_true",
+        help="Reintenta lotes fallidos solo después de confirmar que no hubo cargo.",
+    )
     parser.add_argument("--modo", choices=("simulado", "real"), default="simulado")
     parser.add_argument(
         "--perfiles",
@@ -588,6 +888,9 @@ def main(argumentos: list[str] | None = None) -> int:
             opciones.perfiles,
             opciones.lote,
             opciones.max_reportes,
+            opciones.modelos,
+            opciones.estado_lotes,
+            opciones.reintentar_fallidos,
         )
     except (
         OSError,
