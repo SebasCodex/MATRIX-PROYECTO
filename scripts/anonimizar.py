@@ -12,6 +12,7 @@ from comun import (
     NOMBRES_CAMPOS,
     campo_canonico,
     leer_markdown,
+    normalizar,
     renderizar_markdown,
 )
 from privacidad import (
@@ -103,10 +104,6 @@ def extraer_campos(ruta: Path) -> dict[str, object]:
             serie = valor.strip()
     if not reporte:
         raise ValueError(f"{ruta.name}: falta el número de reporte.")
-    if not cliente:
-        raise ValueError(f"{reporte}: falta el campo de cliente/empresa.")
-    if not (serie or modelo):
-        raise ValueError(f"{reporte}: falta serie y modelo para identificar el equipo.")
     return {
         "ruta": ruta,
         "campos": campos,
@@ -203,7 +200,11 @@ def anonimizar(
         clave_equipo = (
             f"{clave_empresa(str(registro['cliente']))}|serie:{serie.strip().lower()}"
             if serie
-            else f"{clave_empresa(str(registro['cliente']))}|modelo:{modelo.strip().lower()}"
+            else (
+                f"{clave_empresa(str(registro['cliente']))}|modelo:{modelo.strip().lower()}"
+                if modelo
+                else f"{clave_empresa(str(registro['cliente']))}|reporte:{str(registro['reporte']).strip().lower()}"
+            )
         )
         clave_mapa_equipo = ("maquina", clave_equipo)
         if clave_mapa_equipo not in indice:
@@ -218,7 +219,11 @@ def anonimizar(
             fila = {
                 "tipo": "maquina",
                 "clave": clave_equipo,
-                "valor_original": serie,
+                "valor_original": (
+                    serie
+                    if serie and normalizar(serie) != normalizar(modelo)
+                    else ""
+                ),
                 "codigo": f"EQ-{numero_cliente:04d}-{consecutivo:02d}",
             }
             tabla.append(fila)
@@ -257,6 +262,20 @@ def anonimizar(
         key=len,
         reverse=True,
     )
+    nombres_protegidos = [
+        normalizar(str(fila["valor_original"]))
+        for fila in tabla
+        if fila["tipo"] in {"cliente", "cliente_alias", "tecnico", "maquina"}
+        and fila["valor_original"]
+    ]
+    modelos = [
+        modelo
+        for modelo in modelos
+        if not any(
+            normalizar(modelo) and normalizar(modelo) in nombre
+            for nombre in nombres_protegidos
+        )
+    ]
 
     def sanear_sin_modelos(valor: str) -> str:
         protegidos: list[str] = []
@@ -321,7 +340,17 @@ def anonimizar(
 
         datos_reporte = [
             ("cliente", codigo_cliente_actual, str(registro["cliente"])),
-            ("maquina", codigo_equipo, str(registro["serie"] or registro["modelo"])),
+            (
+                "maquina",
+                codigo_equipo,
+                (
+                    str(registro["serie"])
+                    if registro["serie"]
+                    and normalizar(str(registro["serie"]))
+                    != normalizar(str(registro["modelo"]))
+                    else ""
+                ),
+            ),
         ]
         if codigo_tecnico:
             datos_reporte.append(("tecnico", codigo_tecnico, str(registro["tecnico"])))

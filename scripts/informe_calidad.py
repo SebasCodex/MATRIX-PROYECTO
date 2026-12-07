@@ -20,6 +20,7 @@ DESCRIPCIONES_PROBLEMA = {
     "hora_sin_am_pm": "Hora en rango 1-12 sin indicador AM/PM (ambigua)",
     "hora_invalida": "Hora con formato o valor no interpretable",
     "campo_repetido": "Campo repetido con contenido en el mismo reporte",
+    "campo_discrepante": "Mismo campo con valores distintos entre raíz y OCR (se conserva el primero)",
     "campo_no_mapeado": "Campo con contenido sin alias en comun.ALIAS (conservado sin pérdida)",
     "texto_null": "Valor textual 'null' o equivalente convertido en vacío real",
 }
@@ -31,6 +32,7 @@ ORDEN_PROBLEMAS = (
     "hora_sin_am_pm",
     "hora_invalida",
     "campo_repetido",
+    "campo_discrepante",
     "campo_no_mapeado",
     "texto_null",
 )
