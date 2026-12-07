@@ -58,10 +58,24 @@ Ejecución:
 python -m unittest pruebas.test_fichas -v
 ```
 
+## Modelo real y mock
+
+`scripts/fichas.py` es determinista y no llama a proveedores. Para el piloto real se usa `scripts/fichas_modelo.py`, que sí habla con Claude o DeepSeek a través de `scripts/modelos.py`.
+
+```powershell
+# Prueba sin claves
+python scripts/fichas_modelo.py --fuentes fuentes --salida fichas_mock --perfil claude --modo mock --max-reportes 5
+
+# Ejecución real (requiere .env, modelo_id, tarifa y modo_real_habilitado)
+python scripts/fichas_modelo.py --fuentes fuentes --salida fichas --perfil claude --modo real --limite-usd 80
+```
+
+El cliente exige `modo_real_habilitado: true`, `estado: verificado`, `modelo_id` y tarifas en `config/modelos.json`. Las claves se leen de `.env` o del entorno; nunca se imprimen.
+
 ## Métricas y limitaciones
 Las métricas del script corresponden al procesamiento local. Los tokens son estimaciones basadas en caracteres divididos entre cuatro.
 El costo se registra como `no_aplica_procesamiento_local`. Estas mediciones no representan llamadas ni tarifas reales de proveedores.
-El parámetro `--perfil` identifica el perfil registrado, pero el script actual no realiza llamadas a Claude ni DeepSeek.
+El parámetro `--perfil` de `fichas.py` identifica el perfil registrado, pero ese script no realiza llamadas a Claude ni DeepSeek. Las llamadas reales se hacen con `fichas_modelo.py` y el cliente `modelos.py`.
 El tiempo de sitio se calcula con la diferencia entre hora de llegada y salida. Si alguna hora no indica AM/PM, el valor se marca como `[hora ambigua]`. Si falta una hora, queda como `no registrado`.
 
 ## Seguridad y estado
