@@ -3,9 +3,24 @@
 ## Alcance y estado
 
 Los cuatro JSON tienen versión y validación. Las causas son una propuesta derivada
-de los requisitos, no de reportes medidos. Equipos, técnicos y repuestos son
-fixtures sintéticos. Ninguno representa un catálogo aprobado ni una cobertura real.
-No se consultaron datos de clientes ni archivos privados.
+de los requisitos, no de reportes medidos. Equipos y repuestos siguen siendo
+fixtures sintéticos porque la exportación real no trae especificaciones
+estructuradas. El catálogo de técnicos se completó con los códigos TEC reales
+anonimizados. Ninguno representa un catálogo aprobado por el técnico.
+
+## Cobertura real (2026-12-07)
+
+| Catálogo | Valores reales | Reconocidos | Cobertura | Brecha |
+|---|---:|---:|---:|---|
+| Causas | 0 | 0 | sin entradas | El export no trae campo de causa. |
+| Equipos | 672 | 0 | 0,00 % | El export solo trae línea/modelo, sin cabezales ni ancho. |
+| Técnicos | 703 | 703 | 100,00 % | 54 códigos TEC incorporados. |
+| Repuestos | 148 | 12 | 8,11 % | Texto libre con varios repuestos por reporte; falta normalización y revisión. |
+
+Los detalles y variantes huérfanas quedan en `datos_privados/cobertura_*.json`.
+
+Para cerrar T04 falta revisión técnica de causas y repuestos, y una fuente con
+cabezales y ancho por equipo. No se inventaron especificaciones.
 
 La resolución es exacta después de normalizar acentos, mayúsculas y puntuación.
 No se usa similitud difusa: una variante desconocida queda sin correspondencia en

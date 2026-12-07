@@ -12,7 +12,10 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from comun import campo_canonico, leer_markdown, quitar_acentos
+try:
+    from .comun import campo_canonico, leer_markdown, quitar_acentos
+except ImportError:
+    from comun import campo_canonico, leer_markdown, quitar_acentos
 
 
 RUTA_CATALOGO = Path("config/catalogos/motivos.json")

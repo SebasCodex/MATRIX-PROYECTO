@@ -15,8 +15,16 @@ from typing import Any
 
 # Permite ejecutar el archivo directamente o importarlo desde las pruebas.
 try:
+    from .catalogos import (
+        cargar_catalogo as cargar_catalogo_motivos,
+        clasificar_texto,
+    )
     from .comun import campo_canonico, leer_markdown, normalizar
 except ImportError:
+    from catalogos import (
+        cargar_catalogo as cargar_catalogo_motivos,
+        clasificar_texto,
+    )
     from comun import campo_canonico, leer_markdown, normalizar
 
 
@@ -46,7 +54,7 @@ COLUMNAS_METRICAS = (
     "errores",
 )
 
-_CATALOGOS: dict[str, list[tuple[str, list[str]]]] | None = None
+_CATALOGOS: dict[str, Any] | None = None
 
 
 def _leer_catalogo(nombre: str, clave_lista: str) -> list[tuple[str, list[str]]]:
@@ -77,12 +85,13 @@ def _leer_catalogo(nombre: str, clave_lista: str) -> list[tuple[str, list[str]]]
     return entradas
 
 
-def cargar_catalogos() -> dict[str, list[tuple[str, list[str]]]]:
+def cargar_catalogos() -> dict[str, Any]:
     global _CATALOGOS
     if _CATALOGOS is None:
         _CATALOGOS = {
             "motivos": _leer_catalogo("motivos.json", "motivos"),
             "causas": _leer_catalogo("causas.json", "items"),
+            "motivos_catalogo": cargar_catalogo_motivos(),
         }
     return _CATALOGOS
 
@@ -267,7 +276,7 @@ def calcular_tiempo_sitio(
 def construir_ficha(
     campos: dict[str, str],
     reporte_id: str,
-    catalogos: dict[str, list[tuple[str, list[str]]]] | None = None,
+    catalogos: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Construye una ficha sin inventar información."""
 
@@ -283,11 +292,13 @@ def construir_ficha(
     )
     pendiente = obtener_campo(campos, "pendiente")
 
-    motivo_id = buscar_catalogo(motivo, catalogos["motivos"])
-    if motivo_id is None and motivo != NO_REGISTRADO:
-        motivo_id = "otro"
-    if motivo_id is None:
+    if motivo == NO_REGISTRADO:
         motivo_id = NO_REGISTRADO
+    else:
+        motivo_id = clasificar_texto(
+            motivo,
+            catalogos["motivos_catalogo"],
+        )["motivo_id"]
 
     causa_texto = causa if causa != NO_REGISTRADO else conclusion
     causa_id = (

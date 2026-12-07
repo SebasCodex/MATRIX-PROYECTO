@@ -3,9 +3,9 @@
 ## Estado
 
 El esquema y sus umbrales son una propuesta pendiente de validación técnica.
-No se encontró el fixture P1 ni las diez fichas T05 en el clon auditado; por eso
-la prueba usa diez fichas sintéticas, no datos reales. La revalidación con las
-fichas T05 aprobadas sigue pendiente.
+Se revalidó con **10 fichas reales anonimizadas** (`origen: fichas`): 9 páginas,
+10 citas, y una página que agrupa dos frases distintas del mismo motivo. El
+verificador dio verde. La aprobación de los umbrales por el técnico sigue pendiente.
 
 ## Tipos de página
 

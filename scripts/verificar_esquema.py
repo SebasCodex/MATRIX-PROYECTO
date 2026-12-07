@@ -25,6 +25,7 @@ RUTA_FUENTES_SINTETICAS = RAIZ / "pruebas" / "datos_esquema" / "fichas_sintetica
 RUTA_CATALOGOS = RAIZ / "config" / "catalogos"
 REGEX_ENLACE = re.compile(r"\[\[([^\]|#]+)(?:\|[^\]]*)?\]\]")
 NIVELES_ESPERADOS = {"registrado", "frecuente", "estándar"}
+ORIGENES_VALIDOS = {"sintético", "modelo", "fichas"}
 TIPOS_ESPERADOS = {
     "falla",
     "modelo",
@@ -296,8 +297,10 @@ def verificar_esquema(
         titulos = [linea[2:].strip() for linea in cuerpo.splitlines() if linea.startswith("# ")]
         if not titulos or normalizar(titulos[0]) != normalizar(nombre_canonico):
             errores.append(f"{ruta.name}: el título debe ser el nombre canónico del catálogo.")
-        if metadatos.get("origen") not in {"sintético", "modelo"}:
-            errores.append(f"{ruta.name}: origen debe identificar datos sintéticos o de modelo.")
+        if metadatos.get("origen") not in ORIGENES_VALIDOS:
+            errores.append(
+                f"{ruta.name}: origen debe identificar datos sintéticos, de modelo o de fichas."
+            )
 
         citas = set(regex_cita.findall(cuerpo))
         total_citas += len(citas)

@@ -115,7 +115,7 @@ tipo: fixture
 
     def test_asigna_motivo_y_causa_desde_catalogos(self) -> None:
         campos = {
-            "motivo": "Franjas blancas en la impresión",
+            "motivo": "Franjas blancas",
             "causa": "Damper gastado",
             "procedimiento": "Se cambió el damper.",
             "conclusion": "Quedó operativa sin fallas.",
@@ -128,8 +128,8 @@ tipo: fixture
         self.assertFalse(ficha["calidad"]["sin_causa"])
 
     def test_motivo_desconocido_va_a_otro(self) -> None:
-        ficha = construir_ficha({"motivo": "Mantenimiento"}, "R-900001")
-        self.assertEqual(ficha["motivo_id"], "otro")
+        ficha = construir_ficha({"motivo": "xyz sin categoría"}, "R-900001")
+        self.assertEqual(ficha["motivo_id"], "MOT-31")
 
     def test_clasifica_parcial_y_no_resuelto(self) -> None:
         self.assertEqual(

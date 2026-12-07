@@ -2,9 +2,28 @@
 
 ## Alcance y estado
 
-El catálogo de `config/catalogos/motivos.json` contiene 30 motivos propuestos y la
-categoría `otro`. La versión inicial y el umbral de similitud están marcados como
-pendientes de revisión técnica. No se han validado con reportes reales.
+El catálogo de `config/catalogos/motivos.json` contiene **54 motivos propuestos** y la
+categoría `otro` (versión 1.1.0). La propuesta inicial de 30 motivos se amplió con
+categorías de servicio detectadas en los reportes reales: calibración, mantenimiento,
+instalación, inspección, cambio de cabezal, tapado, secado, cambio de repuesto, etc.
+El umbral de similitud y la taxonomía siguen pendientes de revisión técnica.
+
+## Cobertura real
+
+Sobre los 706 reportes aprobados, 629 tienen un motivo registrado y 77 están vacíos.
+
+- **`otro`: 21 de 629 = 3,34 %** (por debajo del 5 % de aceptación).
+- 608 reportes quedaron asignados a un motivo del catálogo.
+- Los motivos más frecuentes son mantenimiento, instalación, calibración, tapado,
+  cambio de repuesto, inspección y falla de impresión.
+
+Artefactos:
+
+- Catálogo listo para cargar: `config/catalogos/exportacion_motivos_v1.json`.
+- Muestra de 50 asignaciones para el técnico: `muestra_50_motivos.csv` (local).
+- Cobertura detallada: `cobertura_motivos.json` (local).
+
+La revisión humana de la muestra de 50 y la aprobación de la taxonomía siguen pendientes.
 
 El clasificador no reescribe los reportes ni corrige su contenido. Devuelve un ID
 propuesto por reporte y conserva el texto original cuando lo asigna a `otro`. Los
