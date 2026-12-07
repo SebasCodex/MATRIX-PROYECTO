@@ -21,4 +21,5 @@ __pycache__/
 !pruebas/banco_preguntas.csv
 !pruebas/respuestas_modelo_plantilla.csv
 !metricas/lotes.csv
+!docs/calidad-datos-706.csv
 resultados_privados/

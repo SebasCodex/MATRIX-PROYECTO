@@ -1,20 +1,548 @@
 {
-  "version": "1.0.0",
-  "estado": "fixture_sintetico_sin_identidades_reales",
-  "origen": "sintetico",
+  "version": "1.1.0",
+  "estado": "codigos_anonimizados_pendiente_de_revision",
+  "origen": "anonimizacion_local",
   "variantes_huerfanas": [],
   "items": [
     {
       "id": "TEC-01",
       "nombre": "TEC-01",
-      "variantes": ["TEC 01", "tec-01"],
+      "variantes": [
+        "TEC 01",
+        "TEC-01",
+        "tec-01"
+      ],
       "sintetico": true
     },
     {
       "id": "TEC-02",
       "nombre": "TEC-02",
-      "variantes": ["TEC 02", "tec-02"],
+      "variantes": [
+        "TEC 02",
+        "TEC-02",
+        "tec-02"
+      ],
       "sintetico": true
+    },
+    {
+      "id": "TEC-03",
+      "nombre": "TEC-03",
+      "variantes": [
+        "TEC 03",
+        "TEC-03",
+        "tec-03"
+      ],
+      "sintetico": false
+    },
+    {
+      "id": "TEC-04",
+      "nombre": "TEC-04",
+      "variantes": [
+        "TEC 04",
+        "TEC-04",
+        "tec-04"
+      ],
+      "sintetico": false
+    },
+    {
+      "id": "TEC-05",
+      "nombre": "TEC-05",
+      "variantes": [
+        "TEC 05",
+        "TEC-05",
+        "tec-05"
+      ],
+      "sintetico": false
+    },
+    {
+      "id": "TEC-06",
+      "nombre": "TEC-06",
+      "variantes": [
+        "TEC 06",
+        "TEC-06",
+        "tec-06"
+      ],
+      "sintetico": false
+    },
+    {
+      "id": "TEC-07",
+      "nombre": "TEC-07",
+      "variantes": [
+        "TEC 07",
+        "TEC-07",
+        "tec-07"
+      ],
+      "sintetico": false
+    },
+    {
+      "id": "TEC-08",
+      "nombre": "TEC-08",
+      "variantes": [
+        "TEC 08",
+        "TEC-08",
+        "tec-08"
+      ],
+      "sintetico": false
+    },
+    {
+      "id": "TEC-09",
+      "nombre": "TEC-09",
+      "variantes": [
+        "TEC 09",
+        "TEC-09",
+        "tec-09"
+      ],
+      "sintetico": false
+    },
+    {
+      "id": "TEC-10",
+      "nombre": "TEC-10",
+      "variantes": [
+        "TEC 10",
+        "TEC-10",
+        "tec-10"
+      ],
+      "sintetico": false
+    },
+    {
+      "id": "TEC-11",
+      "nombre": "TEC-11",
+      "variantes": [
+        "TEC 11",
+        "TEC-11",
+        "tec-11"
+      ],
+      "sintetico": false
+    },
+    {
+      "id": "TEC-12",
+      "nombre": "TEC-12",
+      "variantes": [
+        "TEC 12",
+        "TEC-12",
+        "tec-12"
+      ],
+      "sintetico": false
+    },
+    {
+      "id": "TEC-13",
+      "nombre": "TEC-13",
+      "variantes": [
+        "TEC 13",
+        "TEC-13",
+        "tec-13"
+      ],
+      "sintetico": false
+    },
+    {
+      "id": "TEC-14",
+      "nombre": "TEC-14",
+      "variantes": [
+        "TEC 14",
+        "TEC-14",
+        "tec-14"
+      ],
+      "sintetico": false
+    },
+    {
+      "id": "TEC-15",
+      "nombre": "TEC-15",
+      "variantes": [
+        "TEC 15",
+        "TEC-15",
+        "tec-15"
+      ],
+      "sintetico": false
+    },
+    {
+      "id": "TEC-16",
+      "nombre": "TEC-16",
+      "variantes": [
+        "TEC 16",
+        "TEC-16",
+        "tec-16"
+      ],
+      "sintetico": false
+    },
+    {
+      "id": "TEC-17",
+      "nombre": "TEC-17",
+      "variantes": [
+        "TEC 17",
+        "TEC-17",
+        "tec-17"
+      ],
+      "sintetico": false
+    },
+    {
+      "id": "TEC-18",
+      "nombre": "TEC-18",
+      "variantes": [
+        "TEC 18",
+        "TEC-18",
+        "tec-18"
+      ],
+      "sintetico": false
+    },
+    {
+      "id": "TEC-19",
+      "nombre": "TEC-19",
+      "variantes": [
+        "TEC 19",
+        "TEC-19",
+        "tec-19"
+      ],
+      "sintetico": false
+    },
+    {
+      "id": "TEC-20",
+      "nombre": "TEC-20",
+      "variantes": [
+        "TEC 20",
+        "TEC-20",
+        "tec-20"
+      ],
+      "sintetico": false
+    },
+    {
+      "id": "TEC-21",
+      "nombre": "TEC-21",
+      "variantes": [
+        "TEC 21",
+        "TEC-21",
+        "tec-21"
+      ],
+      "sintetico": false
+    },
+    {
+      "id": "TEC-22",
+      "nombre": "TEC-22",
+      "variantes": [
+        "TEC 22",
+        "TEC-22",
+        "tec-22"
+      ],
+      "sintetico": false
+    },
+    {
+      "id": "TEC-23",
+      "nombre": "TEC-23",
+      "variantes": [
+        "TEC 23",
+        "TEC-23",
+        "tec-23"
+      ],
+      "sintetico": false
+    },
+    {
+      "id": "TEC-24",
+      "nombre": "TEC-24",
+      "variantes": [
+        "TEC 24",
+        "TEC-24",
+        "tec-24"
+      ],
+      "sintetico": false
+    },
+    {
+      "id": "TEC-25",
+      "nombre": "TEC-25",
+      "variantes": [
+        "TEC 25",
+        "TEC-25",
+        "tec-25"
+      ],
+      "sintetico": false
+    },
+    {
+      "id": "TEC-26",
+      "nombre": "TEC-26",
+      "variantes": [
+        "TEC 26",
+        "TEC-26",
+        "tec-26"
+      ],
+      "sintetico": false
+    },
+    {
+      "id": "TEC-27",
+      "nombre": "TEC-27",
+      "variantes": [
+        "TEC 27",
+        "TEC-27",
+        "tec-27"
+      ],
+      "sintetico": false
+    },
+    {
+      "id": "TEC-28",
+      "nombre": "TEC-28",
+      "variantes": [
+        "TEC 28",
+        "TEC-28",
+        "tec-28"
+      ],
+      "sintetico": false
+    },
+    {
+      "id": "TEC-29",
+      "nombre": "TEC-29",
+      "variantes": [
+        "TEC 29",
+        "TEC-29",
+        "tec-29"
+      ],
+      "sintetico": false
+    },
+    {
+      "id": "TEC-30",
+      "nombre": "TEC-30",
+      "variantes": [
+        "TEC 30",
+        "TEC-30",
+        "tec-30"
+      ],
+      "sintetico": false
+    },
+    {
+      "id": "TEC-31",
+      "nombre": "TEC-31",
+      "variantes": [
+        "TEC 31",
+        "TEC-31",
+        "tec-31"
+      ],
+      "sintetico": false
+    },
+    {
+      "id": "TEC-32",
+      "nombre": "TEC-32",
+      "variantes": [
+        "TEC 32",
+        "TEC-32",
+        "tec-32"
+      ],
+      "sintetico": false
+    },
+    {
+      "id": "TEC-33",
+      "nombre": "TEC-33",
+      "variantes": [
+        "TEC 33",
+        "TEC-33",
+        "tec-33"
+      ],
+      "sintetico": false
+    },
+    {
+      "id": "TEC-34",
+      "nombre": "TEC-34",
+      "variantes": [
+        "TEC 34",
+        "TEC-34",
+        "tec-34"
+      ],
+      "sintetico": false
+    },
+    {
+      "id": "TEC-35",
+      "nombre": "TEC-35",
+      "variantes": [
+        "TEC 35",
+        "TEC-35",
+        "tec-35"
+      ],
+      "sintetico": false
+    },
+    {
+      "id": "TEC-36",
+      "nombre": "TEC-36",
+      "variantes": [
+        "TEC 36",
+        "TEC-36",
+        "tec-36"
+      ],
+      "sintetico": false
+    },
+    {
+      "id": "TEC-37",
+      "nombre": "TEC-37",
+      "variantes": [
+        "TEC 37",
+        "TEC-37",
+        "tec-37"
+      ],
+      "sintetico": false
+    },
+    {
+      "id": "TEC-38",
+      "nombre": "TEC-38",
+      "variantes": [
+        "TEC 38",
+        "TEC-38",
+        "tec-38"
+      ],
+      "sintetico": false
+    },
+    {
+      "id": "TEC-39",
+      "nombre": "TEC-39",
+      "variantes": [
+        "TEC 39",
+        "TEC-39",
+        "tec-39"
+      ],
+      "sintetico": false
+    },
+    {
+      "id": "TEC-40",
+      "nombre": "TEC-40",
+      "variantes": [
+        "TEC 40",
+        "TEC-40",
+        "tec-40"
+      ],
+      "sintetico": false
+    },
+    {
+      "id": "TEC-41",
+      "nombre": "TEC-41",
+      "variantes": [
+        "TEC 41",
+        "TEC-41",
+        "tec-41"
+      ],
+      "sintetico": false
+    },
+    {
+      "id": "TEC-42",
+      "nombre": "TEC-42",
+      "variantes": [
+        "TEC 42",
+        "TEC-42",
+        "tec-42"
+      ],
+      "sintetico": false
+    },
+    {
+      "id": "TEC-43",
+      "nombre": "TEC-43",
+      "variantes": [
+        "TEC 43",
+        "TEC-43",
+        "tec-43"
+      ],
+      "sintetico": false
+    },
+    {
+      "id": "TEC-44",
+      "nombre": "TEC-44",
+      "variantes": [
+        "TEC 44",
+        "TEC-44",
+        "tec-44"
+      ],
+      "sintetico": false
+    },
+    {
+      "id": "TEC-45",
+      "nombre": "TEC-45",
+      "variantes": [
+        "TEC 45",
+        "TEC-45",
+        "tec-45"
+      ],
+      "sintetico": false
+    },
+    {
+      "id": "TEC-46",
+      "nombre": "TEC-46",
+      "variantes": [
+        "TEC 46",
+        "TEC-46",
+        "tec-46"
+      ],
+      "sintetico": false
+    },
+    {
+      "id": "TEC-47",
+      "nombre": "TEC-47",
+      "variantes": [
+        "TEC 47",
+        "TEC-47",
+        "tec-47"
+      ],
+      "sintetico": false
+    },
+    {
+      "id": "TEC-48",
+      "nombre": "TEC-48",
+      "variantes": [
+        "TEC 48",
+        "TEC-48",
+        "tec-48"
+      ],
+      "sintetico": false
+    },
+    {
+      "id": "TEC-49",
+      "nombre": "TEC-49",
+      "variantes": [
+        "TEC 49",
+        "TEC-49",
+        "tec-49"
+      ],
+      "sintetico": false
+    },
+    {
+      "id": "TEC-50",
+      "nombre": "TEC-50",
+      "variantes": [
+        "TEC 50",
+        "TEC-50",
+        "tec-50"
+      ],
+      "sintetico": false
+    },
+    {
+      "id": "TEC-51",
+      "nombre": "TEC-51",
+      "variantes": [
+        "TEC 51",
+        "TEC-51",
+        "tec-51"
+      ],
+      "sintetico": false
+    },
+    {
+      "id": "TEC-52",
+      "nombre": "TEC-52",
+      "variantes": [
+        "TEC 52",
+        "TEC-52",
+        "tec-52"
+      ],
+      "sintetico": false
+    },
+    {
+      "id": "TEC-53",
+      "nombre": "TEC-53",
+      "variantes": [
+        "TEC 53",
+        "TEC-53",
+        "tec-53"
+      ],
+      "sintetico": false
+    },
+    {
+      "id": "TEC-54",
+      "nombre": "TEC-54",
+      "variantes": [
+        "TEC 54",
+        "TEC-54",
+        "tec-54"
+      ],
+      "sintetico": false
     }
   ]
 }
