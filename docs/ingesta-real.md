@@ -57,6 +57,19 @@ Repite la revisión después de cada incremento y antes de compartir la bóveda.
 Esta comprobación estructural no sustituye la verificación humana de afirmaciones,
 la revisión de privacidad ni la aprobación técnica.
 
+## Corrida real sobre 706 reportes (2026-12-07)
+
+Se ejecutó la ingesta simulada sobre las 706 fuentes reales anonimizadas:
+
+- 706 reportes en 71 lotes.
+- 61 páginas: 29 motivos × página de falla y de frecuencia, más índice y log.
+- **0 enlaces rotos, 0 citas faltantes, 0 citas a reportes inexistentes, 0 páginas huérfanas, 0 colisiones y 0 páginas canónicas faltantes.**
+- **20 de 20 afirmaciones al azar** coinciden con el motivo de su reporte fuente (una motivación vacía se considera `no registrado`).
+- Se aceptan IDs reales como `R-0005-C` y UUID, además de `R-######`.
+- Solo quedan 706 reportes sin causa explícita: es una brecha de dato, no un problema estructural.
+
+No se hicieron llamadas a modelos; el contenido sigue siendo simulado.
+
 ## Medición y proyección
 
 Mide los tokens de un lote pequeño antes de aumentar el volumen. Registra el

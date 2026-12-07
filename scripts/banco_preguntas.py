@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 
 
-REGEX_REPORTE = re.compile(r"^R-\d{6}$")
+REGEX_REPORTE = re.compile(r"^R-[A-Za-z0-9][A-Za-z0-9-]*$")
 COLUMNAS_BANCO = [
     "id",
     "categoria",

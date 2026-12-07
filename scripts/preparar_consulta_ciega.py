@@ -42,10 +42,10 @@ def ids_de_fuentes(directorio: Path) -> set[str]:
     ids = {
         ruta.stem
         for ruta in directorio.rglob("R-*.md")
-        if re.fullmatch(r"R-\d{6}\.md", ruta.name)
+        if re.fullmatch(r"R-[A-Za-z0-9][A-Za-z0-9-]*\.md", ruta.name)
     }
     if not ids:
-        raise ValueError(f"No hay fuentes R-######.md en {directorio}.")
+        raise ValueError(f"No hay fuentes R-*.md en {directorio}.")
     return ids
 
 

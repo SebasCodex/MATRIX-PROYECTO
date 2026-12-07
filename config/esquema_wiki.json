@@ -2,7 +2,7 @@
   "version": "2.0.0",
   "estado": "propuesta_pendiente_de_validacion_tecnica",
   "nivel_capacitacion": "estándar",
-  "patron_cita": "R-\\d{6}",
+  "patron_cita": "R-[A-Za-z0-9][A-Za-z0-9-]*",
   "tipos_pagina": {
     "falla": {
       "prefijo_archivo": "falla",
