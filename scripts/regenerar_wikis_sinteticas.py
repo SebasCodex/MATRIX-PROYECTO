@@ -1,4 +1,4 @@
-"""Regenera wiki-claude y wiki-deepseek solo desde fixtures sintéticos versionados."""
+"""Regenera wiki-gemini solo desde fixtures sintéticos versionados."""
 
 from __future__ import annotations
 
@@ -33,9 +33,9 @@ def regenerar(
             "Solo se permiten fuentes bajo pruebas/datos_sinteticos/fuentes/."
         )
     reportes = leer_fuentes(fuentes)
-    perfiles = ("claude-sim", "deepseek-sim")
+    perfiles = ("gemini-sim",)
     for perfil in perfiles:
-        wiki = salida_raiz / ("wiki-claude" if perfil == "claude-sim" else "wiki-deepseek")
+        wiki = salida_raiz / "wiki-gemini"
         limpiar_markdown(wiki)
         paginas = crear_paginas_simuladas(reportes, reportes, perfil, "simulado")
         actualizar_wiki(

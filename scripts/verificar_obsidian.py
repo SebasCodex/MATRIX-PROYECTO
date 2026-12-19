@@ -47,7 +47,7 @@ def main(argumentos: list[str] | None = None) -> int:
         help="Wiki a comprobar; puede repetirse.",
     )
     opciones = parser.parse_args(argumentos)
-    wikis = opciones.wiki or [Path("wiki-claude"), Path("wiki-deepseek")]
+    wikis = opciones.wiki or [Path("wiki-gemini")]
     errores: list[str] = []
     try:
         total_enlaces = 0

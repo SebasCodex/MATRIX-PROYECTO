@@ -1,3 +1,4 @@
+
 """Verifica el esquema v2 y una bóveda wiki con fuentes indicadas explícitamente."""
 
 from __future__ import annotations
@@ -39,24 +40,26 @@ TIPOS_ESPERADOS = {
 
 
 def verificar(esquema: Path) -> int:
-    """Compatibilidad con la ingesta anterior: valida paridad de instrucciones."""
-    claude = esquema / "CLAUDE.md"
+    """Verifica que exista el archivo de instrucciones AGENTS.md."""
     agents = esquema / "AGENTS.md"
-    faltantes = [ruta.name for ruta in (claude, agents) if not ruta.is_file()]
-    if faltantes:
+
+    if not agents.is_file():
         print(
-            "Faltan archivos de esquema: " + ", ".join(faltantes),
+            "Falta el archivo de instrucciones: AGENTS.md",
             file=sys.stderr,
         )
         return 1
+
     try:
-        if claude.read_bytes() != agents.read_bytes():
-            print("Error: CLAUDE.md y AGENTS.md no son idénticos.", file=sys.stderr)
+        contenido = agents.read_text(encoding="utf-8").strip()
+        if not contenido:
+            print("Error: AGENTS.md está vacío.", file=sys.stderr)
             return 1
     except OSError as error:
-        print(f"Error al leer el esquema: {error}", file=sys.stderr)
+        print(f"Error al leer AGENTS.md: {error}", file=sys.stderr)
         return 1
-    print("Esquema válido: CLAUDE.md y AGENTS.md son idénticos.")
+
+    print("Instrucciones válidas: AGENTS.md.")
     return 0
 
 
@@ -230,13 +233,13 @@ def verificar_esquema(
     if errores:
         return errores
 
-    claude = ruta_esquema / "CLAUDE.md"
     agents = ruta_esquema / "AGENTS.md"
     try:
-        if claude.read_bytes() != agents.read_bytes():
-            errores.append("CLAUDE.md y AGENTS.md no son idénticos.")
+        contenido_instrucciones = agents.read_text(encoding="utf-8").strip()
+        if not contenido_instrucciones:
+            errores.append("AGENTS.md está vacío.")
     except OSError as error:
-        errores.append(f"No se pudieron leer las instrucciones: {error}.")
+        errores.append(f"No se pudieron leer las instrucciones AGENTS.md: {error}.")
     if not ruta_wiki.is_dir():
         errores.append(f"No existe la carpeta wiki: {ruta_wiki}.")
     if not ruta_fuentes.is_dir():
@@ -380,7 +383,7 @@ def main(argumentos: list[str] | None = None) -> int:
     )
     origen = "sintético" if es_fixture else "local_no_verificado"
     print(
-        "Esquema válido: CLAUDE.md y AGENTS.md son idénticos; "
+        "Esquema válido: AGENTS.md presente; "
         f"páginas={paginas}; fichas_fuente={fuentes}; origen={origen}."
     )
     return 0

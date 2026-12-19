@@ -20,28 +20,48 @@ class PruebasEsquemaV2(unittest.TestCase):
     def test_boveda_sintetica_valida_diez_fichas_siete_tipos_y_tres_niveles(self) -> None:
         errores = verificar_esquema.verificar_esquema()
         self.assertEqual(errores, [])
+
         fuentes = list(verificar_esquema.RUTA_FUENTES_SINTETICAS.glob("R-*.md"))
         paginas = list(verificar_esquema.RUTA_WIKI_SINTETICA.glob("*.md"))
+
         self.assertEqual(len(fuentes), 10)
         self.assertEqual(len(paginas), 7)
-        self.assertEqual(
-            {verificar_esquema._leer_metadatos(ruta.read_text(encoding="utf-8"))[0]["tipo"] for ruta in paginas},
-            verificar_esquema.TIPOS_ESPERADOS,
-        )
+
         self.assertEqual(
             {
-                verificar_esquema._leer_metadatos(ruta.read_text(encoding="utf-8"))[0]["nivel_conocimiento"]
+                verificar_esquema._leer_metadatos(
+                    ruta.read_text(encoding="utf-8")
+                )[0]["tipo"]
+                for ruta in paginas
+            },
+            verificar_esquema.TIPOS_ESPERADOS,
+        )
+
+        self.assertEqual(
+            {
+                verificar_esquema._leer_metadatos(
+                    ruta.read_text(encoding="utf-8")
+                )[0]["nivel_conocimiento"]
                 for ruta in paginas
             },
             verificar_esquema.NIVELES_ESPERADOS,
         )
 
     def test_dos_frases_diferentes_comparten_la_misma_pagina_canonica(self) -> None:
-        motivos = catalogos.cargar_catalogo(RAIZ / "config" / "catalogos" / "motivos.json")
-        primera = verificar_esquema.nombre_pagina_falla("Franja blanca en impresión", motivos)
-        segunda = verificar_esquema.nombre_pagina_falla("Líneas blancas", motivos)
+        motivos = catalogos.cargar_catalogo(
+            RAIZ / "config" / "catalogos" / "motivos.json"
+        )
+
+        primera = verificar_esquema.nombre_pagina_falla(
+            "Franja blanca en impresión", motivos
+        )
+        segunda = verificar_esquema.nombre_pagina_falla(
+            "Líneas blancas", motivos
+        )
+
         self.assertEqual(primera, "falla-mot-01-franjas-blancas")
         self.assertEqual(primera, segunda)
+
         variantes = (
             "franja blanca en impresión",
             "Líneas blancas",
@@ -49,8 +69,12 @@ class PruebasEsquemaV2(unittest.TestCase):
             "Bandas blancas",
             "Franja blanca repetida",
         )
+
         self.assertEqual(
-            {catalogos.clasificar_texto(texto, motivos)["motivo_id"] for texto in variantes},
+            {
+                catalogos.clasificar_texto(texto, motivos)["motivo_id"]
+                for texto in variantes
+            },
             {"MOT-01"},
         )
 
@@ -58,15 +82,26 @@ class PruebasEsquemaV2(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="matrix-t06-") as temporal:
             temporal_path = Path(temporal)
             wiki = temporal_path / "wiki"
-            shutil.copytree(verificar_esquema.RUTA_WIKI_SINTETICA, wiki)
+
+            shutil.copytree(
+                verificar_esquema.RUTA_WIKI_SINTETICA,
+                wiki,
+            )
+
             pagina = wiki / "maquina-eqm-01-modelo-sintetico-dtf-1-cabezal-300-mm.md"
             contenido = pagina.read_text(encoding="utf-8")
+
             pagina.write_text(
-                contenido.replace("para_capacitacion: false", "para_capacitacion: true"),
+                contenido.replace(
+                    "para_capacitacion: false",
+                    "para_capacitacion: true",
+                ),
                 encoding="utf-8",
             )
+
             falla = wiki / "falla-mot-01-franjas-blancas.md"
             texto_falla = falla.read_text(encoding="utf-8")
+
             falla.write_text(
                 texto_falla.replace("[R-940001]", "[R-999999]").replace(
                     "[[modelo-eqm-01-modelo-sintetico-dtf-1-cabezal-300-mm]]",
@@ -74,22 +109,51 @@ class PruebasEsquemaV2(unittest.TestCase):
                 ),
                 encoding="utf-8",
             )
-            nombre_libre = wiki / "falla-mot-01-texto-del-reporte.md"
-            nombre_libre.write_text(texto_falla, encoding="utf-8")
-            errores = verificar_esquema.verificar_esquema(ruta_wiki=wiki)
-            self.assertTrue(any("solo estándar puede usarse" in error for error in errores))
-            self.assertTrue(any("nombre no derivado" in error for error in errores))
-            self.assertTrue(any("citas sin ficha fuente" in error for error in errores))
-            self.assertTrue(any("enlace [[modelo-no-existente]]" in error for error in errores))
 
-    def test_detecta_instrucciones_no_identicas(self) -> None:
-        with tempfile.TemporaryDirectory(prefix="matrix-t06-") as temporal:
+            nombre_libre = wiki / "falla-mot-01-texto-del-reporte.md"
+            nombre_libre.write_text(
+                texto_falla,
+                encoding="utf-8",
+            )
+
+            errores = verificar_esquema.verificar_esquema(
+                ruta_wiki=wiki
+            )
+
+            self.assertTrue(
+                any("solo estándar puede usarse" in error for error in errores)
+            )
+            self.assertTrue(
+                any("nombre no derivado" in error for error in errores)
+            )
+            self.assertTrue(
+                any("citas sin ficha fuente" in error for error in errores)
+            )
+            self.assertTrue(
+                any("enlace [[modelo-no-existente]]" in error for error in errores)
+            )
+
+    def test_detecta_agents_vacio(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="matrix-esquema-") as temporal:
             esquema = Path(temporal) / "esquema"
-            shutil.copytree(verificar_esquema.RUTA_ESQUEMA, esquema)
-            with (esquema / "CLAUDE.md").open("a", encoding="utf-8") as archivo:
-                archivo.write("\nCambio sintético.\n")
-            errores = verificar_esquema.verificar_esquema(ruta_esquema=esquema)
-            self.assertIn("CLAUDE.md y AGENTS.md no son idénticos.", errores)
+
+            shutil.copytree(
+                verificar_esquema.RUTA_ESQUEMA,
+                esquema,
+            )
+
+            (esquema / "AGENTS.md").write_text(
+                "",
+                encoding="utf-8",
+            )
+
+            errores = verificar_esquema.verificar_esquema(
+                ruta_esquema=esquema
+            )
+
+            self.assertTrue(
+                any("AGENTS.md" in error for error in errores)
+            )
 
 
 if __name__ == "__main__":

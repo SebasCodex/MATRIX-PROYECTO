@@ -1,11 +1,10 @@
-
 {
-  "nota": "Configuracion de modelos MATRIX. Los identificadores, versiones y tarifas reales requieren verificacion oficial y autorizacion de Coordinacion.",
+  "nota": "Configuracion de Google Gemini para MATRIX. El modelo y las tarifas deben verificarse en la documentacion oficial y autorizarse antes de habilitar llamadas reales.",
   "modo_real_habilitado": false,
   "proveedores": {
-    "claude": {
-      "proveedor": "Anthropic",
-      "modelo_id": null,
+    "gemini": {
+      "proveedor": "Google Gemini API",
+      "modelo_id": "gemini-3.8-flash",
       "version": null,
       "tarifa": {
         "entrada_usd_por_millon_tokens": null,
@@ -14,27 +13,11 @@
       },
       "limite_usd": 80.0,
       "estado": "pendiente_verificacion_y_autorizacion"
-    },
-    "deepseek": {
-      "proveedor": "DeepSeek",
-      "modelo_id": null,
-      "version": null,
-      "tarifa": {
-        "entrada_usd_por_millon_tokens": null,
-        "salida_usd_por_millon_tokens": null,
-        "estado": "pendiente_verificacion_oficial"
-      },
-      "limite_usd": 15.0,
-      "estado": "pendiente_verificacion_y_autorizacion"
     }
   },
   "perfiles_simulados": {
-    "claude-sim": {
-      "modelo_id": "claude-sim",
-      "version": "simulada"
-    },
-    "deepseek-sim": {
-      "modelo_id": "deepseek-sim",
+    "gemini-sim": {
+      "modelo_id": "gemini-sim",
       "version": "simulada"
     }
   }
