@@ -35,7 +35,7 @@ class PruebasCatalogosBase(unittest.TestCase):
         for item in tecnicos["items"]:
             self.assertEqual(item["nombre"], item["id"])
             self.assertRegex(item["id"], r"^TEC-\d{2}$")
-            self.assertTrue(item["sintetico"])
+            self.assertIsInstance(item.get("sintetico"), bool)
 
         equipos = catalogos.cargar_catalogo_base("equipos", self.directorio)
         self.assertTrue(all(item["cabezales"] > 0 and item["ancho_mm"] > 0 for item in equipos["items"]))

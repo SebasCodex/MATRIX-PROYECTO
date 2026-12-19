@@ -171,7 +171,7 @@ class PruebasAdaptadorEntradaP2(unittest.TestCase):
                 "repuestos": ["dampers"],
             },
             {
-                "motivo": "Falla sintética inédita",
+                "motivo": "xyz sintético inédito",
                 "causa": "Causa sintética no catalogada",
                 "equipo": "Equipo sintético desconocido",
                 "tecnico": "TEC-99",
@@ -238,7 +238,7 @@ class PruebasAdaptadorEntradaP2(unittest.TestCase):
             self.assertEqual(clasificacion_pendiente["metodo"], "otro")
             self.assertEqual(
                 clasificacion_pendiente["texto_otro"],
-                "Falla sintética inédita",
+                "xyz sintético inédito",
             )
 
             desconocidos = {

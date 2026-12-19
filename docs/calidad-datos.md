@@ -1,6 +1,29 @@
 # Calidad de datos — MATRIX Sprint 2 (T01)
 
-> **Estado de la fuente:** Al momento de esta entrega no existe todavía una exportación real de RP-TECH/SIREP en `raw/` dentro de este entorno local. Las cifras siguientes provienen de la ejecución verificada sobre el **fixture sintético de formato real** (`pruebas/datos_sinteticos/formato_real/sintetico_reportes.json`), equivalente bit a bit en `.jsonl` y `.csv`. Cuando Coordinación entregue la exportación real en `raw/`, este informe se recalcula ejecutando el comando de la última sección.
+## Corrida real — 706 reportes (2026-12-07)
+
+La exportación real `reportes_aprobados_706.json` se procesó localmente, fuera del repositorio.
+
+- **706 reportes** procesados; un Markdown por reporte.
+- **10.032 campos con contenido; 0 perdidos.**
+- **8 fechas imposibles**, **9 sin fecha**, **6 sin talonario**.
+- **592 reportes con 1.136 horas ambiguas**; **0 horas inválidas**.
+- **11.812 valores `null`** convertidos a vacío.
+- **107 reportes sin alertas sustantivas**; el resto tiene al menos una marca.
+
+El detalle por reporte está en `docs/calidad-datos-706.csv` (columnas `reporte`, `problema`, `detalle`). El informe completo con todos los campos y números de reporte se conserva localmente en `datos_privados/`; no se versiona.
+
+### Correcciones aplicadas en T01
+
+- El JSON real trae campos OCR como diccionarios (`{'valor': ...}`); el limpiador ahora extrae `valor`.
+- Los campos corregidos de la raíz tienen prioridad sobre el OCR duplicado.
+- Se ignoran metadatos internos (IDs, timestamps, firmas) que no son contenido del reporte.
+- Fechas en español (`24-dic-2025`, `3/set/2025`) y formato `m-d-y` se parsean correctamente.
+- Horas compactas o incompletas (`1200`, `7:pm`, `6:0`) se normalizan; las ambiguas se marcan.
+
+## Fixture sintético de formato real
+
+> Este apartado conserva la corrida sintética previa. Ya no es la fuente de aceptación de T01.
 
 ## Resumen de ejecución (fixture sintético de formato real)
 

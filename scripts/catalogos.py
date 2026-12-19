@@ -12,7 +12,10 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from comun import campo_canonico, leer_markdown, quitar_acentos
+try:
+    from .comun import campo_canonico, leer_markdown, quitar_acentos
+except ImportError:
+    from comun import campo_canonico, leer_markdown, quitar_acentos
 
 
 RUTA_CATALOGO = Path("config/catalogos/motivos.json")
@@ -20,7 +23,7 @@ RUTA_CANDIDATOS = Path("datos_privados/candidatos_motivos.json")
 RUTA_CLASIFICACION = Path("datos_privados/clasificacion_motivos.jsonl")
 RUTA_MUESTRA = Path("datos_privados/muestra_otro_motivos.jsonl")
 RUTA_EXPORTACION = Path("config/catalogos/exportacion_motivos_v1.json")
-REGEX_REPORTE = re.compile(r"R-\d{6}")
+REGEX_REPORTE = re.compile(r"R-[A-Za-z0-9][A-Za-z0-9-]*")
 NOTA_EXPORTACION = "formato pendiente de confirmar con P3"
 TIPOS_CATALOGOS_BASE = {
     "causas": "CAU",
@@ -203,6 +206,12 @@ def _resultado(motivo: dict[str, Any], metodo: str, similitud: float | None, tex
     if normalizar(motivo["nombre"]) == "otro":
         resultado["texto_otro"] = texto
     return resultado
+
+
+def nombre_archivo_motivo(motivo_id: str, nombre: str, prefijo: str = "falla") -> str:
+    """Deriva un nombre estable que incluye el ID canónico y evita colisiones."""
+    segmentos = (prefijo, normalizar(motivo_id), normalizar(nombre))
+    return "-".join(segmento.replace(" ", "-") for segmento in segmentos) + ".md"
 
 
 def cargar_reportes(carpeta: Path) -> list[dict[str, Any]]:

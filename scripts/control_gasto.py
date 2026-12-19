@@ -46,8 +46,12 @@ def costo_maximo_lote(
     max_salida_tokens: int,
     tarifa: dict[str, Any],
 ) -> float:
-    entrada = float(tarifa["entrada_usd_por_millon_tokens"])
-    salida = float(tarifa["salida_usd_por_millon_tokens"])
+    valor_entrada = tarifa.get("entrada_usd_por_millon_tokens")
+    valor_salida = tarifa.get("salida_usd_por_millon_tokens")
+    if not isinstance(valor_entrada, (int, float)) or not isinstance(valor_salida, (int, float)):
+        raise ValueError("Las tarifas reales de Gemini no están verificadas; no se puede calcular el tope.")
+    entrada = float(valor_entrada)
+    salida = float(valor_salida)
     if min(entrada, salida) < 0:
         raise ValueError("Las tarifas no pueden ser negativas.")
     if tokens_entrada_estimados < 0 or max_salida_tokens < 0:
@@ -90,7 +94,7 @@ def main(argumentos: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--registro", type=Path, default=Path("metricas/lotes.csv"))
     parser.add_argument("--tarifas", type=Path, default=Path("config/tarifas.json"))
-    parser.add_argument("--perfil", choices=("claude", "deepseek"), required=True)
+    parser.add_argument("--perfil", choices=("gemini",), required=True)
     parser.add_argument("--limite-usd", type=float, required=True)
     parser.add_argument("--tokens-entrada-estimados", type=int, default=0)
     parser.add_argument("--max-salida-tokens", type=int, default=0)

@@ -20,7 +20,7 @@ class PruebasControlGasto(unittest.TestCase):
             {
                 "fecha_utc": "2026-11-27T00:00:00+00:00",
                 "modo": "real",
-                "perfil": "claude",
+                "perfil": "gemini",
                 "modelo": "modelo-real",
                 "lote": "001",
                 "reportes": "R-000001",
@@ -35,8 +35,8 @@ class PruebasControlGasto(unittest.TestCase):
             {
                 "fecha_utc": "2026-11-27T00:00:00+00:00",
                 "modo": "simulado",
-                "perfil": "claude-sim",
-                "modelo": "claude-sim",
+                "perfil": "gemini-sim",
+                "modelo": "gemini-sim",
                 "lote": "001",
                 "reportes": "R-000001",
                 "tokens_entrada": "10",
@@ -57,8 +57,8 @@ class PruebasControlGasto(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="matrix-gasto-") as temporal:
             ruta = Path(temporal) / "lotes.csv"
             self.crear_registro(ruta)
-            self.assertEqual(gasto_acumulado(ruta, "claude"), 19.999)
-            self.assertEqual(gasto_acumulado(ruta, "deepseek"), 0.0)
+            self.assertEqual(gasto_acumulado(ruta, "gemini"), 19.999)
+            self.assertEqual(gasto_acumulado(ruta, "otro-perfil"), 0.0)
 
     def test_bloquea_lote_antes_de_superar_el_ochenta_por_ciento(self) -> None:
         tarifa = {
@@ -70,7 +70,7 @@ class PruebasControlGasto(unittest.TestCase):
             self.crear_registro(ruta)
             with self.assertRaisesRegex(ValueError, "80%"):
                 comprobar_tope_antes_de_llamada(
-                    "claude",
+                    "gemini",
                     ruta,
                     25.0,
                     1000,

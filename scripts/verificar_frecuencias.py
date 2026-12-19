@@ -25,17 +25,17 @@ def leer_fuentes(fuentes: Path) -> dict[str, dict[str, str]]:
         raise ValueError("Solo se permite leer fuentes dentro de una carpeta llamada fuentes/.")
     rutas = sorted(fuentes.rglob("R-*.md"))
     if not rutas:
-        raise ValueError(f"No hay reportes R-######.md en {fuentes}.")
+        raise ValueError(f"No hay reportes R-*.md en {fuentes}.")
     registros: dict[str, dict[str, str]] = {}
     for ruta in rutas:
-        if not re.fullmatch(r"R-\d{6}\.md", ruta.name):
+        if not re.fullmatch(r"R-[A-Za-z0-9][A-Za-z0-9-]*\.md", ruta.name):
             continue
         campos: dict[str, str] = {}
         for etiqueta, valor in leer_markdown(ruta):
             campos[campo_canonico(etiqueta)] = valor.strip()
         registros[ruta.stem] = campos
     if not registros:
-        raise ValueError("No se encontraron fuentes con nombre R-######.md.")
+        raise ValueError("No se encontraron fuentes con nombre R-*.md.")
     return registros
 
 
