@@ -1,7 +1,9 @@
 {
   "nota": "No se habilitan costos reales hasta verificar la tarifa vigente del modelo Gemini elegido en la pagina oficial.",
-  "tarifas_real_verificadas": false,
-  "fuentes_oficiales_verificadas": [],
+  "tarifas_real_verificadas": true,
+  "fuentes_oficiales_verificadas": [
+    "https://ai.google.dev/gemini-api/docs/pricing"
+  ],
   "maximo_salida_tokens_real_por_lote": 4000,
   "perfiles": {
     "gemini-sim": {
@@ -11,8 +13,8 @@
     },
     "gemini": {
       "modelo": "gemini-3.8-flash",
-      "entrada_usd_por_millon_tokens": null,
-      "salida_usd_por_millon_tokens": null
+      "entrada_usd_por_millon_tokens": 0.75,
+      "salida_usd_por_millon_tokens": 3.75
     }
   }
 }

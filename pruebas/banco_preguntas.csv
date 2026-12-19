@@ -1,31 +1,31 @@
-id,categoria,pregunta,respuesta_esperada,reportes_respaldo,campo_frecuencia,valor_frecuencia,conteo_esperado
-Q01,diagnostico,,,,,,
-Q02,diagnostico,,,,,,
-Q03,diagnostico,,,,,,
-Q04,diagnostico,,,,,,
-Q05,diagnostico,,,,,,
-Q06,diagnostico,,,,,,
-Q07,diagnostico,,,,,,
-Q08,diagnostico,,,,,,
-Q09,diagnostico,,,,,,
-Q10,diagnostico,,,,,,
-Q11,diagnostico,,,,,,
-Q12,diagnostico,,,,,,
-Q13,frecuencia,,,,,,
-Q14,frecuencia,,,,,,
-Q15,frecuencia,,,,,,
-Q16,frecuencia,,,,,,
-Q17,frecuencia,,,,,,
-Q18,historia_maquina,,,,,,
-Q19,historia_maquina,,,,,,
-Q20,historia_maquina,,,,,,
-Q21,historia_maquina,,,,,,
-Q22,historia_maquina,,,,,,
-Q23,pendientes,,,,,,
-Q24,pendientes,,,,,,
-Q25,pendientes,,,,,,
-Q26,pendientes,,,,,,
-Q27,repuestos,,,,,,
-Q28,repuestos,,,,,,
-Q29,repuestos,,,,,,
-Q30,repuestos,,,,,,
+id,categoria,pregunta,respuesta_esperada,reportes_respaldo,campo_frecuencia,valor_frecuencia,conteo_esperado,origen
+Q01,diagnostico,¿Qué motivo técnico explica las franjas blancas o la falta de impresión reportada en una impresora DTF?,,,,,,tecnico
+Q02,diagnostico,¿Qué causa técnica está respaldada para inyectores obstruidos en una impresora DTF o sublimación?,,,,,,tecnico
+Q03,diagnostico,¿Qué revisión inicial permite distinguir un cabezal seco de una obstrucción parcial?,,,,,,tecnico
+Q04,diagnostico,¿Qué síntomas indican que el damper o el filtro debe reemplazarse antes de revisar el cabezal?,,,,,,tecnico
+Q05,diagnostico,¿Qué procedimiento documentado permite recuperar una circulación de tinta blanca defectuosa?,,,,,,tecnico
+Q06,diagnostico,¿Qué causa técnica explica bandas horizontales o franjas intermitentes en impresión UV o ecosolvente?,,,,,,tecnico
+Q07,diagnostico,¿Qué comprobaciones permiten descartar alimentación eléctrica o comunicación antes de atribuir la falla al cabezal?,,,,,,tecnico
+Q08,diagnostico,¿Qué resultado verifica que una impresión láser o UV volvió a cumplir el patrón de prueba requerido?,,,,,,tecnico
+Q09,diagnostico,¿Qué evidencia distingue presión de tinta insuficiente de un problema de avance de material?,,,,,,tecnico
+Q10,diagnostico,¿Qué procedimiento documentado permite verificar la adherencia de una transferencia DTF después del curado?,,,,,,tecnico
+Q11,diagnostico,¿Qué datos permiten diferenciar un problema de perfil de color de una desalineación mecánica o bidireccional?,,,,,,tecnico
+Q12,diagnostico,"¿Qué contradicción técnica puede existir entre el motivo registrado, la causa documentada y el resultado de la prueba?",,,,,,tecnico
+Q13,frecuencia,¿Cuántos reportes reales registran el motivo técnico solicitado?,,,,motivo,,tecnico
+Q14,frecuencia,¿Cuántos reportes reales registran la causa técnica solicitada?,,,,causa,,tecnico
+Q15,frecuencia,¿Cuántos reportes reales registran el modelo de equipo solicitado?,,,,modelo,,tecnico
+Q16,frecuencia,¿Cuántos reportes reales registran el repuesto solicitado?,,,,repuestos,,tecnico
+Q17,frecuencia,¿Cuántos reportes reales registran el resultado solicitado?,,,,motivo,,tecnico
+Q18,historia_maquina,¿Qué procedimiento consta para la impresora indicada en el reporte seleccionado?,,,,,,tecnico
+Q19,historia_maquina,¿Qué motivo de falla aparece anteriormente en el historial del equipo?,,,,,,tecnico
+Q20,historia_maquina,¿Qué causa fue documentada en visitas anteriores del mismo equipo?,,,,,,tecnico
+Q21,historia_maquina,¿Qué resultado se confirmó después de intervenciones anteriores en la máquina?,,,,,,tecnico
+Q22,historia_maquina,¿Qué repuestos utilizados quedan registrados en el historial de ese equipo?,,,,,,tecnico
+Q23,pendientes,¿Qué recomendación quedó registrada como pendiente después del cierre del servicio?,,,,,,tecnico
+Q24,pendientes,¿Qué plazo o condición consta junto a la recomendación pendiente?,,,,,,tecnico
+Q25,pendientes,¿Qué acción pendiente sigue abierta y no consta como realizada?,,,,,,tecnico
+Q26,pendientes,¿Qué reporte respalda que una acción recomendada no fue confirmada como completada?,,,,,,tecnico
+Q27,repuestos,¿Qué repuesto fue instalado explícitamente en el reporte seleccionado?,,,,,,tecnico
+Q28,repuestos,¿Qué repuesto fue recomendado sin confirmarse como utilizado?,,,,,,tecnico
+Q29,repuestos,¿Qué resultado se registró después de reemplazar o ajustar el repuesto?,,,,,,tecnico
+Q30,repuestos,¿Qué reporte no registra repuestos usados ni recomendados?,,,,,,tecnico

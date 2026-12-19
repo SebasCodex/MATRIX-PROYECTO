@@ -89,7 +89,7 @@ class PruebasBancoPreguntas(unittest.TestCase):
             [fila["categoria"] for fila in filas].count("repuestos"),
             4,
         )
-        self.assertEqual(len(campos_pendientes(filas)), 105)
+        self.assertEqual(len(campos_pendientes(filas)), 70)
 
     def test_frecuencias_se_cuentan_y_se_respaldan_con_fuentes(self) -> None:
         with tempfile.TemporaryDirectory(prefix="matrix-frecuencias-") as temporal:
@@ -118,7 +118,7 @@ class PruebasBancoPreguntas(unittest.TestCase):
                 fuentes,
             )
             self.assertEqual(errores, [])
-            self.assertEqual(len(pendientes), 105)
+            self.assertEqual(len(pendientes), 70)
             with contextlib.redirect_stdout(io.StringIO()):
                 codigo = main_verificar_frecuencias([
                     "--banco", str(RAIZ / "pruebas" / "banco_preguntas.csv"),

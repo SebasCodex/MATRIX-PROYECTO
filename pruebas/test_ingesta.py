@@ -340,7 +340,7 @@ class PruebasIngesta(unittest.TestCase):
                 cwd=base,
             )
             self.assertEqual(resultado_real.returncode, 1)
-            self.assertIn("modo real está deshabilitado", resultado_real.stderr)
+            self.assertIn("modo real requiere un adaptador de proveedor autorizado", resultado_real.stderr)
             self.assertFalse((base / "real.csv").exists())
 
 
