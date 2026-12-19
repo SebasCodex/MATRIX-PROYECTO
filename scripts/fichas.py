@@ -523,8 +523,8 @@ def main(argumentos: list[str] | None = None) -> int:
     parser.add_argument("--salida", type=Path, required=True)
     parser.add_argument(
         "--perfil",
-        choices=("claude", "deepseek"),
-        default="claude",
+        choices=("gemini",),
+        default="gemini",
     )
     parser.add_argument(
         "--metricas",

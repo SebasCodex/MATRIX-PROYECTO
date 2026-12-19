@@ -34,11 +34,11 @@ El resultado se clasifica solo con frases explícitas de la conclusión o del es
 ## Ejecución
 Ejemplo con fuentes sintéticas:
 ```powershell
-python scripts/fichas.py --fuentes pruebas/datos_sinteticos/fuentes --salida pruebas/salidas_fichas --perfil claude --metricas metricas/fichas.csv
+python scripts/fichas.py --fuentes pruebas/datos_sinteticos/fuentes --salida pruebas/salidas_fichas --perfil gemini --metricas metricas/fichas.csv
 ```
 Para limitar el procesamiento:
 ```powershell
-python scripts/fichas.py --fuentes pruebas/datos_sinteticos/fuentes --salida pruebas/salidas_fichas --perfil claude --max-reportes 5
+python scripts/fichas.py --fuentes pruebas/datos_sinteticos/fuentes --salida pruebas/salidas_fichas --perfil gemini --max-reportes 5
 ```
 
 ## Pruebas
@@ -60,14 +60,14 @@ python -m unittest pruebas.test_fichas -v
 
 ## Modelo real y mock
 
-`scripts/fichas.py` es determinista y no llama a proveedores. Para el piloto real se usa `scripts/fichas_modelo.py`, que sí habla con Claude o DeepSeek a través de `scripts/modelos.py`.
+`scripts/fichas.py` es determinista y no llama a proveedores. Para el piloto real se usa `scripts/fichas_modelo.py`, que sí habla con Google Gemini a través de `scripts/modelos.py`.
 
 ```powershell
 # Prueba sin claves
-python scripts/fichas_modelo.py --fuentes fuentes --salida fichas_mock --perfil claude --modo mock --max-reportes 5
+python scripts/fichas_modelo.py --fuentes fuentes --salida fichas_mock --perfil gemini --modo mock --max-reportes 5
 
 # Ejecución real (requiere .env, modelo_id, tarifa y modo_real_habilitado)
-python scripts/fichas_modelo.py --fuentes fuentes --salida fichas --perfil claude --modo real --limite-usd 80
+python scripts/fichas_modelo.py --fuentes fuentes --salida fichas --perfil gemini --modo real --limite-usd 80
 ```
 
 El cliente exige `modo_real_habilitado: true`, `estado: verificado`, `modelo_id` y tarifas en `config/modelos.json`. Las claves se leen de `.env` o del entorno; nunca se imprimen.
@@ -75,7 +75,7 @@ El cliente exige `modo_real_habilitado: true`, `estado: verificado`, `modelo_id`
 ## Métricas y limitaciones
 Las métricas del script corresponden al procesamiento local. Los tokens son estimaciones basadas en caracteres divididos entre cuatro.
 El costo se registra como `no_aplica_procesamiento_local`. Estas mediciones no representan llamadas ni tarifas reales de proveedores.
-El parámetro `--perfil` de `fichas.py` identifica el perfil registrado, pero ese script no realiza llamadas a Claude ni DeepSeek. Las llamadas reales se hacen con `fichas_modelo.py` y el cliente `modelos.py`.
+El parámetro `--perfil` de `fichas.py` identifica el perfil registrado, pero ese script no realiza llamadas a la API de Gemini. Las llamadas reales se hacen con `fichas_modelo.py` y el cliente `modelos.py`.
 El tiempo de sitio se calcula con la diferencia entre hora de llegada y salida. Si alguna hora no indica AM/PM, el valor se marca como `[hora ambigua]`. Si falta una hora, queda como `no registrado`.
 
 ## Seguridad y estado

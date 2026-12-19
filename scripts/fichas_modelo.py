@@ -177,7 +177,7 @@ def main(argumentos: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Genera fichas con modelo real o mock.")
     parser.add_argument("--fuentes", type=Path, required=True)
     parser.add_argument("--salida", type=Path, required=True)
-    parser.add_argument("--perfil", choices=("claude", "deepseek"), default="claude")
+    parser.add_argument("--perfil", choices=("gemini",), default="gemini")
     parser.add_argument("--modo", choices=("mock", "real"), default="mock")
     parser.add_argument("--config", type=Path, default=Path("config/modelos.json"))
     parser.add_argument("--env", type=Path, default=Path(".env"))

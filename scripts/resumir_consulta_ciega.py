@@ -1,4 +1,5 @@
-"""Comprueba la hoja sintética sin calcular ni revelar calificaciones."""
+
+"""Comprueba la evaluación sintética sin inventar calificaciones ni métricas."""
 
 from __future__ import annotations
 
@@ -15,10 +16,8 @@ from preparar_consulta_ciega import (
 
 
 COLUMNAS_EVALUACION = (
-    "calificacion_A",
-    "calificacion_B",
-    "afirmaciones_inventadas_A",
-    "afirmaciones_inventadas_B",
+    "calificacion",
+    "afirmaciones_inventadas",
     "comentario",
 )
 
@@ -28,101 +27,150 @@ def revisar_presentacion(
     fuentes_path: Path,
 ) -> tuple[int, int]:
     if not presentacion_path.is_file():
-        raise ValueError(f"No existe el archivo requerido: {presentacion_path}")
-    with presentacion_path.open("r", encoding="utf-8-sig", newline="") as archivo:
+        raise ValueError(
+            f"No existe el archivo requerido: {presentacion_path}"
+        )
+
+    with presentacion_path.open(
+        "r",
+        encoding="utf-8-sig",
+        newline="",
+    ) as archivo:
         lector = csv.DictReader(archivo)
+
         if lector.fieldnames != COLUMNAS_PRESENTACION:
             raise ValueError(
                 f"{presentacion_path}: encabezado incompatible; esperado: "
                 f"{', '.join(COLUMNAS_PRESENTACION)}."
             )
+
         filas = list(lector)
 
-    ids = {fila["id"] for fila in filas}
-    if len(filas) != 30 or len(ids) != 30:
-        raise ValueError("La presentación debe contener exactamente 30 preguntas únicas.")
+    ids = [fila["id"].strip() for fila in filas]
+
+    if len(filas) != 30 or len(set(ids)) != 30:
+        raise ValueError(
+            "La presentación debe contener exactamente 30 preguntas únicas."
+        )
 
     fuentes = ids_de_fuentes(fuentes_path)
     total_citas = 0
+
     for fila in filas:
+        pregunta = fila["id"].strip()
+
         if fila["modo"].strip() != "simulado":
-            raise ValueError("Solo se permite revisar una presentación modo=simulado.")
+            raise ValueError(
+                "Solo se permite revisar una presentación modo=simulado."
+            )
+
+        if not pregunta:
+            raise ValueError("La presentación contiene una pregunta sin ID.")
+
         pendientes = [
-            columna for columna in COLUMNAS_EVALUACION
+            columna
+            for columna in COLUMNAS_EVALUACION
             if fila[columna].strip()
         ]
+
         if pendientes:
             raise ValueError(
-                f"{fila['id']}: la evaluación debe permanecer vacía; "
-                "no se calculan métricas ni se revela la asignación."
+                f"{pregunta}: la evaluación debe permanecer vacía; "
+                "no se calculan calificaciones ni métricas automáticamente."
             )
-        for lado in ("A", "B"):
-            total_citas += validar_citas(
-                fila[f"respuesta_{lado}"],
-                fuentes,
-                f"{fila['id']}/{lado}",
-            )
+
+        total_citas += validar_citas(
+            fila["respuesta"],
+            fuentes,
+            pregunta,
+        )
+
     return len(filas), total_citas
 
 
-def escribir_informe(ruta: Path, preguntas: int, citas: int) -> None:
+def escribir_informe(
+    ruta: Path,
+    preguntas: int,
+    citas: int,
+) -> None:
     lineas = [
-        "# Estado de consulta ciega sintética",
+        "# Estado de evaluación sintética de Gemini",
         "",
-        "Estado: pendiente de preguntas, respuestas y evaluación humanas.",
+        "Estado: pendiente de evaluación humana.",
         "",
-        "La hoja comprobada contiene únicamente material sintético. Las salidas "
-        "deterministas de prueba no son respuestas de Claude ni DeepSeek.",
-        "No se calcularon calificaciones, invenciones, métricas de calidad ni "
-        "recomendación de modelo. La asignación A/B permanece sin revelar.",
+        "La hoja comprobada contiene respuestas sintéticas generadas "
+        "mediante reglas deterministas. No fueron generadas por la API "
+        "de Gemini ni por otro modelo.",
         "",
-        f"- Filas sintéticas comprobadas: {preguntas}",
+        "No se calcularon calificaciones, afirmaciones inventadas, "
+        "métricas de calidad ni recomendaciones de modelo.",
+        "",
+        f"- Preguntas sintéticas comprobadas: {preguntas}",
         f"- Citas con formato y reporte existente: {citas}",
         "- Evaluación humana: pendiente",
-        "- Resultados de modelos reales: no disponibles",
+        "- Respuestas reales de Gemini: no disponibles",
         "",
     ]
+
     ruta.parent.mkdir(parents=True, exist_ok=True)
     ruta.write_text("\n".join(lineas), encoding="utf-8")
 
 
 def main(argumentos: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
+
     parser.add_argument(
         "--presentacion",
         type=Path,
-        default=Path("resultados_privados/presentacion_ciega.csv"),
+        default=Path("resultados_privados/evaluacion_gemini.csv"),
     )
+
     parser.add_argument(
         "--fuentes",
         type=Path,
         default=Path("pruebas/datos_sinteticos/fuentes"),
     )
+
     parser.add_argument(
         "--salida",
         type=Path,
-        default=Path("resultados_privados/estado_consulta_ciega.md"),
+        default=Path("resultados_privados/estado_evaluacion_gemini.md"),
     )
+
     opciones = parser.parse_args(argumentos)
+
     try:
         if "resultados_privados" not in {
-            parte.lower() for parte in opciones.salida.resolve().parts
+            parte.lower()
+            for parte in opciones.salida.resolve().parts
         }:
-            raise ValueError("El informe debe guardarse dentro de resultados_privados/.")
+            raise ValueError(
+                "El informe debe guardarse dentro de resultados_privados/."
+            )
+
         preguntas, citas = revisar_presentacion(
             opciones.presentacion,
             opciones.fuentes,
         )
-        escribir_informe(opciones.salida, preguntas, citas)
+
+        escribir_informe(
+            opciones.salida,
+            preguntas,
+            citas,
+        )
+
         print(
-            f"Presentación comprobada: {preguntas} filas sintéticas; "
+            f"Presentación comprobada: {preguntas} preguntas sintéticas; "
             f"{citas} citas verificadas."
         )
+
         print(
-            "Evaluación y resultados reales pendientes; no se calcularon métricas "
-            "ni se reveló la asignación."
+            "Evaluación humana pendiente. No se calcularon calificaciones "
+            "ni métricas y no se utilizaron modelos."
         )
+
         return 0
+
     except (OSError, ValueError, UnicodeError, csv.Error) as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1

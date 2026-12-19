@@ -1,3 +1,4 @@
+
 """Ingiere fuentes anonimizadas en wikis simuladas; el modo real sigue bloqueado."""
 
 from __future__ import annotations
@@ -446,6 +447,7 @@ def fusionar_pagina(anterior: str, nueva: str) -> str:
         if metadatos_anteriores.get(clave) != metadatos_nuevos.get(clave):
             raise ValueError("La página existente tiene metadatos incompatibles.")
     encabezado = encabezado_nuevo
+
     def extraer_secciones(lineas: list[str]) -> tuple[list[str], dict[str, list[str]]]:
         orden: list[str] = []
         secciones: dict[str, list[str]] = {}
@@ -894,15 +896,17 @@ def ejecutar(
 
     if verificar_esquema(esquema_dir) != 0:
         raise ValueError("Esquema inválido; ingesta cancelada.")
-    esquema = (esquema_dir / "CLAUDE.md").read_text(encoding="utf-8")
+
+    # Las instrucciones del esquema son neutrales respecto al proveedor.
+    esquema = (esquema_dir / "AGENTS.md").read_text(encoding="utf-8")
+
     tarifas = cargar_json(tarifas_path)
     reportes = leer_fuentes(fuentes, max_reportes)
     validar_fuentes_anonimizadas(fuentes, privados, reportes)
 
     lotes_fuente = math.ceil(len(reportes) / lote_tamano)
     salidas = {
-        "claude-sim": "wiki-claude",
-        "deepseek-sim": "wiki-deepseek",
+        "gemini-sim": "wiki-gemini",
     }
     tarifas_perfiles = tarifas["perfiles"]
     estado_lotes = cargar_estado_lotes(estado_lotes_path)
@@ -971,8 +975,8 @@ def main(argumentos: list[str] | None = None) -> int:
     parser.add_argument(
         "--perfiles",
         nargs="+",
-        choices=("claude", "deepseek"),
-        default=["claude", "deepseek"],
+        choices=("gemini",),
+        default=["gemini"],
     )
     parser.add_argument("--lote", type=int, default=10)
     parser.add_argument("--max-reportes", type=int)

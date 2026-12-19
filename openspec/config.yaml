@@ -1,0 +1,49 @@
+schema: spec-driven
+
+context: |
+  Project: MATRIX — ticket-to-technical-wiki pipeline for RP-TECH (printer service reports).
+  Stack: Python 3.11.9, pandas, openpyxl, xlrd; scripts under scripts/, tests under pruebas/.
+  Architecture: staged CLI pipeline (import -> cleaning -> anonymization -> catalogs -> fichas -> wiki -> verification).
+  Testing: pytest 9.2.0, `python -m pytest pruebas`; 85 tests + 24 subtests green on 2026-12-07.
+  Data policy: real exports stay in raw/, limpio/, fuentes/, datos_privados/ and are git-ignored.
+
+strict_tdd: true
+
+test_command: python -m pytest pruebas
+
+testing:
+  runner: pytest
+  command: python -m pytest pruebas
+  layers:
+    unit: true
+    integration: true
+    e2e: false
+  coverage: false
+  linter: none
+  type_checker: none
+  formatter: none
+
+rules:
+  proposal:
+    - Include a rollback plan for risky changes.
+    - Never promise real-data or real-API results while keys/authorization are missing.
+  specs:
+    - Use Given/When/Then for scenarios.
+    - Use RFC 2119 keywords (MUST, SHALL, SHOULD, MAY).
+  design:
+    - Document decisions with rationale; note SPOFs in the pipeline order.
+  tasks:
+    - One task per branch and PR, with A/B/C commits when the task is delivered individually.
+    - Keep tasks completable in one session.
+  apply:
+    guidelines:
+      - Follow existing script/pytest patterns.
+      - Real data only from raw/, limpio/, fuentes/, datos_privados/; never commit it.
+    tdd: true
+    test_command: python -m pytest pruebas
+  verify:
+    test_command: python -m pytest pruebas
+    build_command: ""
+    coverage_threshold: 0
+  archive:
+    - Warn before merging destructive deltas.

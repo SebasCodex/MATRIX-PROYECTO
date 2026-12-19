@@ -53,7 +53,7 @@ class PruebasIngesta(unittest.TestCase):
             "---\n"
             "tipo: falla\n"
             "origen: simulado\n"
-            "perfil: claude-sim\n"
+            "perfil: gemini-sim\n"
             "catalogo_id: MOT-01\n"
             "nivel_conocimiento: registrado\n"
             "para_capacitacion: false\n"
@@ -71,7 +71,7 @@ class PruebasIngesta(unittest.TestCase):
             "---\n"
             "tipo: falla\n"
             "origen: simulado\n"
-            "perfil: claude-sim\n"
+            "perfil: gemini-sim\n"
             "catalogo_id: MOT-01\n"
             "nivel_conocimiento: frecuente\n"
             "para_capacitacion: false\n"
@@ -117,10 +117,10 @@ class PruebasIngesta(unittest.TestCase):
             for numero in (1, 2)
         ]
         primera = crear_paginas_simuladas(
-            todos[:1], todos, "claude-sim", "simulado"
+            todos[:1], todos, "gemini-sim", "simulado"
         )
         segunda = crear_paginas_simuladas(
-            todos[1:], todos, "claude-sim", "simulado"
+            todos[1:], todos, "gemini-sim", "simulado"
         )
         nombre_pagina = next(
             nombre for nombre in primera if nombre.startswith("falla-")
@@ -153,7 +153,7 @@ class PruebasIngesta(unittest.TestCase):
             frecuencia_fusionada,
         )
 
-    def test_ingesta_de_cinco_fuentes_en_ambos_perfiles_simulados(self) -> None:
+    def test_ingesta_de_cinco_fuentes_con_gemini_simulado(self) -> None:
         with tempfile.TemporaryDirectory(prefix="matrix-ingesta-5-") as temporal:
             base = Path(temporal)
             exportacion = crear_exportacion(base / "fixture_sintetico.xlsx", 5)
@@ -198,7 +198,7 @@ class PruebasIngesta(unittest.TestCase):
             )
             self.assertEqual(resultado.returncode, 0, resultado.stderr)
             self.assertIn("reportes=5, lotes=1", resultado.stdout)
-            self.assertIn("lotes_nuevos=2", resultado.stdout)
+            self.assertIn("lotes_nuevos=1", resultado.stdout)
 
             reanudada = ejecutar(
                 str(RAIZ / "scripts" / "ingesta.py"),
@@ -216,11 +216,11 @@ class PruebasIngesta(unittest.TestCase):
             self.assertEqual(reanudada.returncode, 0, reanudada.stderr)
             self.assertIn("lotes_nuevos=0", reanudada.stdout)
             with registro.open("r", encoding="utf-8", newline="") as archivo:
-                self.assertEqual(len(list(csv.DictReader(archivo))), 2)
+                self.assertEqual(len(list(csv.DictReader(archivo))), 1)
 
             ids_fuente = {ruta.stem for ruta in fuentes.glob("R-*.md")}
             self.assertEqual(len(ids_fuente), 5)
-            for nombre in ("wiki-claude", "wiki-deepseek"):
+            for nombre in ("wiki-gemini",):
                 wiki = wikis / nombre
                 self.assertTrue((wiki / "index.md").is_file())
                 self.assertTrue((wiki / "log.md").is_file())
@@ -270,15 +270,12 @@ class PruebasIngesta(unittest.TestCase):
 
             with registro.open("r", encoding="utf-8", newline="") as archivo:
                 filas = list(csv.DictReader(archivo))
-            self.assertEqual(len(filas), 2)
-            self.assertEqual({fila["perfil"] for fila in filas}, {
-                "claude-sim", "deepseek-sim"
-            })
+            self.assertEqual(len(filas), 1)
+            self.assertEqual({fila["perfil"] for fila in filas}, {"gemini-sim"})
             self.assertTrue(all(fila["modo"] == "simulado" for fila in filas))
             self.assertTrue(all(fila["tokens_entrada"] for fila in filas))
             self.assertTrue(all(fila["tokens_salida"] for fila in filas))
             self.assertTrue(all(fila["costo_usd"] for fila in filas))
-            self.assertEqual(filas[0]["reportes"], filas[1]["reportes"])
             estado = json.loads(
                 estado_lotes.read_text(encoding="utf-8")
             )
@@ -310,17 +307,17 @@ class PruebasIngesta(unittest.TestCase):
                 cwd=base,
             )
             self.assertEqual(incremental.returncode, 0, incremental.stderr)
-            self.assertIn("lotes_nuevos=2", incremental.stdout)
+            self.assertIn("lotes_nuevos=1", incremental.stdout)
             with registro.open("r", encoding="utf-8", newline="") as archivo:
                 filas_incrementales = list(csv.DictReader(archivo))
             filas_nuevas = [
                 fila for fila in filas_incrementales
                 if fila["reportes"] == identificador_nuevo
             ]
-            self.assertEqual(len(filas_incrementales), 4)
-            self.assertEqual(len(filas_nuevas), 2)
+            self.assertEqual(len(filas_incrementales), 2)
+            self.assertEqual(len(filas_nuevas), 1)
             self.assertTrue(all(fila["lote"] == "002" for fila in filas_nuevas))
-            for nombre in ("wiki-claude", "wiki-deepseek"):
+            for nombre in ("wiki-gemini",):
                 wiki = wikis / nombre
                 pagina_actualizada = next(
                     ruta for ruta in wiki.glob("falla-*.md")
