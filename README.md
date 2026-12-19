@@ -14,6 +14,49 @@ python -m pip install -r requirements.txt
 `tiktoken` es opcional; sin él se estima el conteo con caracteres/4. Para archivos `.xls`
 se incluye `xlrd`.
 
+## Flujo real del Sprint 2
+
+La exportación real, la tabla de códigos y todo archivo con nombres quedan en una carpeta local fuera del repositorio. Por ejemplo:
+
+```powershell
+$MATRIX_DATOS = "C:\MATRIX-datos"
+```
+
+Pasos, en orden:
+
+```powershell
+# 1. Limpieza: un Markdown por reporte + informe de calidad
+python scripts/limpieza.py "$MATRIX_DATOS\raw\reportes_aprobados_706.json" --salida "$MATRIX_DATOS\limpio"
+python scripts/informe_calidad.py "$MATRIX_DATOS\raw\reportes_aprobados_706.json" --salida "$MATRIX_DATOS\informe_calidad.md"
+
+# 2. Anonimización de campos y texto libre + verificación
+python scripts/anonimizar.py --limpio "$MATRIX_DATOS\limpio" --salida "$MATRIX_DATOS\fuentes" --datos-privados "$MATRIX_DATOS\datos_privados"
+python scripts/verificar_anonimizacion.py --fuentes "$MATRIX_DATOS\fuentes" --datos-privados "$MATRIX_DATOS\datos_privados" --raiz-wiki "$MATRIX_DATOS"
+
+# 3. Catálogos: cobertura y export para RP-TECH
+python scripts/catalogos.py cobertura "$MATRIX_DATOS\fuentes"
+python scripts/catalogos.py exportar
+
+# 4. Fichas desde las fuentes anonimizadas
+python scripts/fichas.py --fuentes "$MATRIX_DATOS\fuentes" --salida "$MATRIX_DATOS\fichas" --perfil gemini --metricas "$MATRIX_DATOS\metricas_fichas.csv"
+
+# 5. Indicadores calculados con scripts
+python scripts/indicadores.py --fichas "$MATRIX_DATOS\fichas" --fuentes "$MATRIX_DATOS\fuentes" --salida docs/indicadores.md --json-salida "$MATRIX_DATOS\indicadores.json" --datos-privados "$MATRIX_DATOS\datos_privados" --salida-posventa "$MATRIX_DATOS\resultados_privados\posventa.csv"
+
+# 6. Wiki por lotes y revisión
+python scripts/ingesta.py --modo simulado --fuentes "$MATRIX_DATOS\fuentes" --salida-raiz "$MATRIX_DATOS\wiki" --datos-privados "$MATRIX_DATOS\datos_privados"
+python scripts/verificar_wiki.py --wiki "$MATRIX_DATOS\wiki\wiki-gemini" --fuentes "$MATRIX_DATOS\fuentes"
+
+# 7. Guía de diagnóstico por línea
+python scripts/guia_lineas.py --fichas "$MATRIX_DATOS\fichas" --fuentes "$MATRIX_DATOS\fuentes" --salida docs/guia-lineas.md
+
+# 8. Pruebas y entrega
+python -m unittest discover -s pruebas
+scripts/entrega.ps1
+```
+
+El modo real de modelos permanece deshabilitado hasta cargar claves, IDs, versiones y tarifas oficiales en `config/modelos.json`. La posventa con nombres se genera solo en `resultados_privados/` y no se versiona.
+
 ## Limpieza de exportaciones
 
 Guarde la exportación en `raw/` (carpeta local ignorada por Git) y ejecute:
@@ -73,60 +116,51 @@ python scripts/verificar_esquema.py
 La ingesta debe recibir únicamente Markdown anonimizados de `fuentes/`; no debe leer
 `raw/`, `limpio/` ni `datos_privados/`.
 
-## Ingesta dual (modo simulado predeterminado)
+## Ingesta con Google Gemini
 
-Al recibir fuentes anonimizadas y su tabla local de códigos, el flujo determinista de
-prueba se ejecuta con ambos perfiles, sin conexión ni claves:
-
-```powershell
-python scripts/ingesta.py --modo simulado --perfiles claude deepseek --lote 10 --max-reportes 5
-```
-
-El ejemplo limita el conjunto a cinco reportes para validar el esquema antes del piloto.
-El proceso escribe `wiki-claude/`, `wiki-deepseek/` y `metricas/lotes.csv`. La versión se
-marca `claude-sim` o `deepseek-sim`; tokens se estiman con caracteres/4 y costos se
-calculan usando tarifas ilustrativas, no oficiales. Todas las páginas simuladas incluyen
-`origen: simulado` y cada wiki tiene `SIMULADO.md`.
-
-El modo real permanece bloqueado hasta disponer de claves, versión exacta de cada modelo y
-tarifas verificadas oficialmente. Solo entonces, con autorización de Coordinación, se
-configura `.env` a partir de `.env.example` y se ejecuta:
+La ingesta mantiene la validación de privacidad, el procesamiento por lotes, el registro de métricas y la revisión de enlaces. El único proveedor configurado es Gemini.
 
 ```powershell
-python scripts/ingesta.py --modo real --perfiles claude deepseek --lote 10
+# Ejecución simulada: no requiere clave ni conexión a Gemini
+python scripts/ingesta.py --modo simulado --perfiles gemini --lote 10 --max-reportes 5
+
+# Revisar la wiki generada
+python scripts/verificar_wiki.py --wiki wiki-gemini --fuentes fuentes
+python scripts/verificar_obsidian.py --wiki wiki-gemini
+
+# Probar el cliente Gemini en modo mock
+python scripts/modelos.py --perfil gemini --modo mock --prompt "Responde solamente: MATRIX OK"
+
+# Ejecutar pruebas
+python -m pytest -q
 ```
 
-El modo real comprueba el gasto máximo previsto de cada lote y se detiene antes de la API
-si alcanzar ese lote podría llegar al 80% del límite. Ninguna clave debe pegarse en la
-terminal compartida, documentación o control de versiones.
+La ingesta simulada genera `wiki-gemini/` y registra el perfil `gemini-sim`. No realiza llamadas externas ni representa resultados de un modelo real.
 
-Para ejecutar el piloto simulado de 100 reportes, primero limpia y anonimiza la
-exportación; después pasa solamente `fuentes/` al ingestor:
+El cliente REST de Gemini se usa desde `scripts/fichas_modelo.py`. El modo real permanece deshabilitado en `config/modelos.json` hasta verificar modelo y tarifas oficiales, completar la anonimización, configurar `GEMINI_API_KEY` localmente y obtener autorización de Coordinación. No se habilita el modo real solo por añadir una clave.
+
+Los scripts de comparación A/B de dos proveedores quedan fuera del flujo operativo de proveedor único; no deben utilizarse para afirmar que Gemini fue comparado contra otro modelo. Las funciones independientes de calidad, validación de wiki, privacidad y métricas se conservan.
+
+## Reproducibilidad y entrega
+
+En Windows, desde la raíz:
 
 ```powershell
-python scripts/limpieza.py raw/exportacion.xlsx --salida limpio --max 100
-python scripts/anonimizar.py
-python scripts/verificar_anonimizacion.py
-python scripts/ingesta.py --modo simulado --perfiles claude deepseek --lote 10
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\entrega.ps1
 ```
 
-La corrida simulada registra cada lote en `metricas/lotes.csv`. No es una medición de
-calidad, costo o velocidad de los proveedores reales.
+El script crea `matrix_AAAA-MM-DD.bundle`, verifica el bundle, clona `main`, instala
+dependencias, ejecuta las pruebas, audita `git ls-files`, comprueba que el bundle sea
+menor de 5 MB y registra el hash HEAD de `main`.
 
-## Revisión automática de wikis
+En Git Bash o shells compatibles puede usar:
 
-Después de la ingesta, revise citas, enlaces internos, páginas huérfanas y cobertura de
-causa y solución contra las fuentes anonimizadas:
-
-```powershell
-python scripts/verificar_wiki.py --wiki wiki-claude --fuentes fuentes --informe docs/entregas/revision-claude.md
-python scripts/verificar_wiki.py --wiki wiki-deepseek --fuentes fuentes --informe docs/entregas/revision-deepseek.md
+```sh
+sh scripts/entrega.sh
 ```
 
-El verificador termina con código `1` si encuentra enlaces rotos, páginas factuales sin
-citas, citas a reportes inexistentes o páginas huérfanas. La ausencia de una causa o de
-procedimiento y conclusión se informa por separado y no se infiere de otros campos. Esta
-comprobación automática no sustituye la revisión técnica de una persona.
+Si PowerShell no está disponible, use `scripts/entrega.ps1` desde una terminal Windows
+con PowerShell instalado.
 
 ## Privacidad y entrega
 

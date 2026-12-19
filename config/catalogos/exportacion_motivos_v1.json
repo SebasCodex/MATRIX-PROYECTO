@@ -1,0 +1,718 @@
+{
+  "version": "1.1.0",
+  "nota": "formato pendiente de confirmar con P3",
+  "motivos": [
+    {
+      "id": "MOT-01",
+      "nombre": "franjas blancas",
+      "definicion": "Franjas claras o blancas visibles en la impresión.",
+      "variantes": [
+        "franja blanca",
+        "franjas blancas",
+        "líneas blancas",
+        "bandas blancas"
+      ],
+      "linea": "DTF"
+    },
+    {
+      "id": "MOT-02",
+      "nombre": "bandas horizontales",
+      "definicion": "Bandas repetidas o banding a través de la impresión.",
+      "variantes": [
+        "bandas horizontales",
+        "banding horizontal",
+        "rayas horizontales"
+      ],
+      "linea": "universal"
+    },
+    {
+      "id": "MOT-03",
+      "nombre": "inyectores obstruidos",
+      "definicion": "Inyectores ausentes u obstruidos según el reporte.",
+      "variantes": [
+        "inyectores obstruidos",
+        "inyectores tapados",
+        "faltan inyectores"
+      ],
+      "linea": "universal"
+    },
+    {
+      "id": "MOT-04",
+      "nombre": "cabezal seco",
+      "definicion": "Cabezal descrito como seco o sin uso suficiente.",
+      "variantes": [
+        "cabezal seco",
+        "cabezal reseco",
+        "cabezal sin tinta por desuso"
+      ],
+      "linea": "universal"
+    },
+    {
+      "id": "MOT-05",
+      "nombre": "damper o filtro gastado",
+      "definicion": "Problema descrito en damper o filtro del circuito de tinta.",
+      "variantes": [
+        "damper gastado",
+        "filtro gastado",
+        "dampers DX5 gastados"
+      ],
+      "linea": "universal"
+    },
+    {
+      "id": "MOT-06",
+      "nombre": "alimentación de tinta",
+      "definicion": "Interrupción o irregularidad en la alimentación de tinta.",
+      "variantes": [
+        "falla de alimentación de tinta",
+        "no llega tinta",
+        "flujo de tinta irregular"
+      ],
+      "linea": "universal"
+    },
+    {
+      "id": "MOT-07",
+      "nombre": "presión de tinta",
+      "definicion": "Presión del sistema de tinta indicada como anormal.",
+      "variantes": [
+        "presión de tinta baja",
+        "presión de tinta alta",
+        "problema de presión de tinta"
+      ],
+      "linea": "universal"
+    },
+    {
+      "id": "MOT-08",
+      "nombre": "goteo o fuga de tinta",
+      "definicion": "Goteo o fuga de tinta descrito en el equipo.",
+      "variantes": [
+        "goteo de tinta",
+        "fuga de tinta",
+        "tinta gotea"
+      ],
+      "linea": "universal"
+    },
+    {
+      "id": "MOT-09",
+      "nombre": "color inconsistente",
+      "definicion": "El reporte describe variación o inconsistencia de color.",
+      "variantes": [
+        "color inconsistente",
+        "variación de color",
+        "colores diferentes entre pasadas"
+      ],
+      "linea": "universal"
+    },
+    {
+      "id": "MOT-10",
+      "nombre": "perfil de color",
+      "definicion": "Incidencia asociada a perfil o configuración de color.",
+      "variantes": [
+        "perfil de color incorrecto",
+        "configuración del perfil de color",
+        "ajuste de color RIP"
+      ],
+      "linea": "universal"
+    },
+    {
+      "id": "MOT-11",
+      "nombre": "calibración bidireccional",
+      "definicion": "Desajuste descrito en la calibración bidireccional.",
+      "variantes": [
+        "calibración bidireccional",
+        "desajuste bidireccional",
+        "bidireccional fuera de registro"
+      ],
+      "linea": "universal"
+    },
+    {
+      "id": "MOT-12",
+      "nombre": "desalineación de impresión",
+      "definicion": "Elementos impresos aparecen desalineados.",
+      "variantes": [
+        "impresión desalineada",
+        "desalineación de impresión",
+        "registro de impresión desplazado"
+      ],
+      "linea": "universal"
+    },
+    {
+      "id": "MOT-13",
+      "nombre": "avance de material",
+      "definicion": "Avance, arrastre o alimentación del material irregular.",
+      "variantes": [
+        "avance de material irregular",
+        "material no avanza",
+        "arrastre de material"
+      ],
+      "linea": "universal"
+    },
+    {
+      "id": "MOT-14",
+      "nombre": "arrugas en material",
+      "definicion": "Material de impresión presenta arrugas durante el trabajo.",
+      "variantes": [
+        "material arrugado",
+        "arrugas en el material",
+        "sustrato con pliegues"
+      ],
+      "linea": "universal"
+    },
+    {
+      "id": "MOT-15",
+      "nombre": "curado de polvo DTF",
+      "definicion": "Incidencia declarada en el curado o polimerizado del polvo DTF.",
+      "variantes": [
+        "polvo DTF no cura",
+        "curado de polvo irregular",
+        "polimerizado DTF deficiente"
+      ],
+      "linea": "DTF"
+    },
+    {
+      "id": "MOT-16",
+      "nombre": "adherencia de transferencia DTF",
+      "definicion": "Transferencia DTF con adherencia descrita como deficiente.",
+      "variantes": [
+        "mala adherencia DTF",
+        "transferencia DTF se despega",
+        "adhesión de transfer DTF"
+      ],
+      "linea": "DTF"
+    },
+    {
+      "id": "MOT-17",
+      "nombre": "circulación de tinta blanca DTF",
+      "definicion": "Incidencia en la circulación de tinta blanca de un equipo DTF.",
+      "variantes": [
+        "tinta blanca no circula",
+        "circulación de blanco DTF",
+        "agitación de tinta blanca"
+      ],
+      "linea": "DTF"
+    },
+    {
+      "id": "MOT-18",
+      "nombre": "curado de tinta UV",
+      "definicion": "Tinta UV descrita como no curada o con curado irregular.",
+      "variantes": [
+        "tinta UV no cura",
+        "curado UV insuficiente",
+        "tinta UV queda húmeda"
+      ],
+      "linea": "UV"
+    },
+    {
+      "id": "MOT-19",
+      "nombre": "lámpara LED UV",
+      "definicion": "Incidencia declarada en la lámpara LED UV.",
+      "variantes": [
+        "lámpara LED UV falla",
+        "LED UV no enciende",
+        "luz UV intermitente"
+      ],
+      "linea": "UV"
+    },
+    {
+      "id": "MOT-20",
+      "nombre": "mesa de vacío UV",
+      "definicion": "La mesa de vacío UV no sujeta el sustrato según lo reportado.",
+      "variantes": [
+        "mesa de vacío no sujeta",
+        "vacío de mesa UV débil",
+        "mesa UV pierde vacío"
+      ],
+      "linea": "UV"
+    },
+    {
+      "id": "MOT-21",
+      "nombre": "secado de tinta ecosolvente",
+      "definicion": "Secado descrito como lento o irregular en impresión ecosolvente.",
+      "variantes": [
+        "tinta ecosolvente tarda en secar",
+        "secado ecosolvente irregular",
+        "impresión ecosolvente húmeda"
+      ],
+      "linea": "Ecosolvente"
+    },
+    {
+      "id": "MOT-22",
+      "nombre": "mantenimiento de tinta ecosolvente",
+      "definicion": "Incidencia de mantenimiento de tinta en una línea ecosolvente.",
+      "variantes": [
+        "mantenimiento de tinta ecosolvente",
+        "limpieza de tinta solvente",
+        "residuo de tinta ecosolvente"
+      ],
+      "linea": "Ecosolvente"
+    },
+    {
+      "id": "MOT-23",
+      "nombre": "impresión en blanco",
+      "definicion": "El equipo entrega una impresión vacía o sin imagen.",
+      "variantes": [
+        "impresión en blanco",
+        "no imprime imagen",
+        "sale la hoja en blanco"
+      ],
+      "linea": "universal"
+    },
+    {
+      "id": "MOT-24",
+      "nombre": "colisión del cabezal",
+      "definicion": "El cabezal golpea o colisiona con el material o una superficie.",
+      "variantes": [
+        "cabezal golpea el material",
+        "colisión de cabezal",
+        "cabezal choca al imprimir"
+      ],
+      "linea": "universal"
+    },
+    {
+      "id": "MOT-25",
+      "nombre": "ruido del carro",
+      "definicion": "Ruido anormal reportado durante el desplazamiento del carro.",
+      "variantes": [
+        "carro hace ruido",
+        "ruido en el carro de impresión",
+        "carro ruidoso"
+      ],
+      "linea": "universal"
+    },
+    {
+      "id": "MOT-26",
+      "nombre": "sensor de material",
+      "definicion": "Sensor de material no detecta o detecta incorrectamente.",
+      "variantes": [
+        "sensor de material no detecta",
+        "falla sensor de sustrato",
+        "sensor de papel incorrecto"
+      ],
+      "linea": "universal"
+    },
+    {
+      "id": "MOT-27",
+      "nombre": "comunicación con el equipo",
+      "definicion": "El equipo pierde o no establece comunicación con el sistema de control.",
+      "variantes": [
+        "equipo sin comunicación",
+        "se pierde conexión con impresora",
+        "error de comunicación"
+      ],
+      "linea": "universal"
+    },
+    {
+      "id": "MOT-28",
+      "nombre": "software o controlador",
+      "definicion": "Incidencia atribuida en el reporte al software o controlador.",
+      "variantes": [
+        "falla de controlador",
+        "error del software de impresión",
+        "problema con el RIP"
+      ],
+      "linea": "universal"
+    },
+    {
+      "id": "MOT-29",
+      "nombre": "alimentación eléctrica",
+      "definicion": "Incidencia declarada en alimentación eléctrica del equipo o local.",
+      "variantes": [
+        "falla eléctrica",
+        "equipo sin energía",
+        "alimentación eléctrica irregular"
+      ],
+      "linea": "universal"
+    },
+    {
+      "id": "MOT-30",
+      "nombre": "mantenimiento preventivo",
+      "definicion": "Solicitud de mantenimiento preventivo sin otra falla especificada.",
+      "variantes": [
+        "mantenimiento preventivo",
+        "servicio preventivo de impresora",
+        "revisión preventiva"
+      ],
+      "linea": "universal"
+    },
+    {
+      "id": "MOT-31",
+      "nombre": "otro",
+      "definicion": "Texto no asignado a una categoría propuesta; se conserva sin alterar.",
+      "variantes": []
+    },
+    {
+      "id": "MOT-32",
+      "nombre": "calibración",
+      "definicion": "Ajuste o calibración de cámara, cama, cabezal, láser o equipo.",
+      "variantes": [
+        "calibracion",
+        "calibrar",
+        "calibrado",
+        "calibracion de camara",
+        "calibracion de cama",
+        "calibracion de cabezal",
+        "calibracion de laser",
+        "calibracion de espejos",
+        "calibracion de equipo",
+        "calibracion de impresion"
+      ],
+      "linea": "universal"
+    },
+    {
+      "id": "MOT-33",
+      "nombre": "descalibración",
+      "definicion": "Equipo o impresión fuera de calibración.",
+      "variantes": [
+        "descalibracion",
+        "descalibrado",
+        "descalibrada",
+        "descalibracion de toda la maquina"
+      ],
+      "linea": "universal"
+    },
+    {
+      "id": "MOT-34",
+      "nombre": "mantenimiento",
+      "definicion": "Mantenimiento general o correctivo del equipo.",
+      "variantes": [
+        "mantenimiento",
+        "mantenimientos",
+        "mantenimiento general",
+        "mantenimiento correctivo",
+        "mantenimiento y reparacion"
+      ],
+      "linea": "universal"
+    },
+    {
+      "id": "MOT-35",
+      "nombre": "instalación",
+      "definicion": "Instalación o reinstalación de equipo, programas o accesorios.",
+      "variantes": [
+        "instalacion",
+        "instalar",
+        "instalacion de equipo",
+        "instalacion de impresora",
+        "instalacion de programas",
+        "instalacion de software",
+        "instalacion de filtros",
+        "instalacion de laser",
+        "instalacion dtf",
+        "instalacion de cabezal",
+        "instalacion cabezal",
+        "reinstalacion",
+        "reinstalar"
+      ],
+      "linea": "universal"
+    },
+    {
+      "id": "MOT-36",
+      "nombre": "inspección o revisión",
+      "definicion": "Inspección, revisión o diagnóstico del equipo.",
+      "variantes": [
+        "inspeccion",
+        "revision",
+        "revisar",
+        "chequeo",
+        "diagnostico",
+        "evaluacion",
+        "revision tecnica",
+        "revision del equipo",
+        "inspeccion maquina laser"
+      ],
+      "linea": "universal"
+    },
+    {
+      "id": "MOT-37",
+      "nombre": "capacitación",
+      "definicion": "Capacitación o entrenamiento del operador.",
+      "variantes": [
+        "capacitacion",
+        "entrenamiento",
+        "training"
+      ],
+      "linea": "universal"
+    },
+    {
+      "id": "MOT-38",
+      "nombre": "lavado de línea",
+      "definicion": "Lavado o purga de líneas de tinta.",
+      "variantes": [
+        "lavado de linea",
+        "lavado de líneas",
+        "purga de linea",
+        "purga de líneas",
+        "limpieza de linea",
+        "limpieza de lineas"
+      ],
+      "linea": "universal"
+    },
+    {
+      "id": "MOT-39",
+      "nombre": "cambio de cabezal",
+      "definicion": "Cambio, reemplazo o instalación de cabezal.",
+      "variantes": [
+        "cambio de cabezal",
+        "cambio cabezal",
+        "cambio de cabezales",
+        "reemplazo de cabezal",
+        "cabezal nuevo",
+        "cambio cabezal h2"
+      ],
+      "linea": "universal"
+    },
+    {
+      "id": "MOT-40",
+      "nombre": "cambio de dampers",
+      "definicion": "Cambio de dampers o filtros de tinta.",
+      "variantes": [
+        "cambio de dampers",
+        "cambio de damper",
+        "cambio dampers",
+        "reemplazo de damper",
+        "cambio de filtro",
+        "cambio de filtros"
+      ],
+      "linea": "universal"
+    },
+    {
+      "id": "MOT-41",
+      "nombre": "cambio de repuesto",
+      "definicion": "Cambio de pieza, bomba, encoder, placa, fuente, sensor, motor, correa, rodillo o manguera.",
+      "variantes": [
+        "cambio de pieza",
+        "cambio de piezas",
+        "cambio de repuesto",
+        "cambio de repuestos",
+        "reemplazo de pieza",
+        "cambio de componente",
+        "cambio de bomba",
+        "cambio bomba",
+        "cambio de cinta encoder",
+        "cambio cinta encoder",
+        "cambio de encoder",
+        "cambio de placa",
+        "cambio de tarjeta",
+        "cambio de fuente",
+        "cambio fuente",
+        "cambio de sensor",
+        "cambio de motor",
+        "cambio de correa",
+        "cambio de faja",
+        "cambio de rodillo",
+        "cambio de manguera",
+        "cambio de cable flats",
+        "cambio de resistencia",
+        "cambio de base cap"
+      ],
+      "linea": "universal"
+    },
+    {
+      "id": "MOT-42",
+      "nombre": "tapado de cabezal",
+      "definicion": "Cabezal, boquillas o canal de tinta tapado.",
+      "variantes": [
+        "tapado",
+        "tapado de cabezal",
+        "cabezal tapado",
+        "tapado cabezal",
+        "tapado de blanco",
+        "tapado de magenta",
+        "tapado de negro",
+        "tapado de tinta",
+        "canal blanco tapado",
+        "amarillo tapado",
+        "boquillas tapadas",
+        "nozle negro tapado",
+        "nozlee check amarillo tapado"
+      ],
+      "linea": "universal"
+    },
+    {
+      "id": "MOT-43",
+      "nombre": "secado de tinta",
+      "definicion": "Tinta seca o secado del cabezal.",
+      "variantes": [
+        "secado",
+        "secado de tinta",
+        "secado cabezal",
+        "secado de blanco",
+        "secado de magenta",
+        "secado de color",
+        "secado de cabezales",
+        "secado de tinta blanco",
+        "tinta seca",
+        "tinta secada"
+      ],
+      "linea": "universal"
+    },
+    {
+      "id": "MOT-44",
+      "nombre": "falla de impresión",
+      "definicion": "Falla, error o interrupción durante la impresión.",
+      "variantes": [
+        "falla en impresion",
+        "falla impresion",
+        "falla de impresion",
+        "error de impresion",
+        "error impresion",
+        "problema de impresion",
+        "problemas en impresion",
+        "failed to print",
+        "no imprime",
+        "no imprimio",
+        "despase en impresion",
+        "raspado de papel",
+        "choque de material con el carro",
+        "cruze de cabezales"
+      ],
+      "linea": "universal"
+    },
+    {
+      "id": "MOT-45",
+      "nombre": "calidad de impresión",
+      "definicion": "Rayas, sombreado, veteo, chispeo o color incorrecto.",
+      "variantes": [
+        "rayas en impresion",
+        "rayas",
+        "sombreo",
+        "sombreado",
+        "veteo",
+        "veteado",
+        "chispeo",
+        "chispeado",
+        "colores no salen bien",
+        "colores invertidos",
+        "colores oscuros",
+        "falta del color magenta",
+        "problema con el amarillo",
+        "problemas con el amarillo",
+        "problema en blanco",
+        "problema con el cabezal cruzado",
+        "no sale mucho varniz",
+        "se va el barniz",
+        "goteo y manchado"
+      ],
+      "linea": "universal"
+    },
+    {
+      "id": "MOT-46",
+      "nombre": "contaminación de tinta",
+      "definicion": "Tinta contaminada o con residuos.",
+      "variantes": [
+        "contaminacion",
+        "tinta contaminada",
+        "contaminacion de tinta",
+        "contaminacion - test incompleto"
+      ],
+      "linea": "universal"
+    },
+    {
+      "id": "MOT-47",
+      "nombre": "lámpara o curado",
+      "definicion": "Falla de lámpara, horno o sistema de curado.",
+      "variantes": [
+        "lampara",
+        "lampara uv",
+        "luz uv",
+        "horno",
+        "horno de grasa",
+        "curado"
+      ],
+      "linea": "universal"
+    },
+    {
+      "id": "MOT-48",
+      "nombre": "máquina inoperativa",
+      "definicion": "Equipo inoperativo o que no funciona.",
+      "variantes": [
+        "maquina inoperativa",
+        "equipo inoperativo",
+        "inoperativo",
+        "inoperativa",
+        "maquina no funciona",
+        "equipo no funciona"
+      ],
+      "linea": "universal"
+    },
+    {
+      "id": "MOT-49",
+      "nombre": "error electrónico",
+      "definicion": "Falla electrónica, placa, sensor, conector o alimentación.",
+      "variantes": [
+        "error electronico",
+        "falla electronica",
+        "problema electronico",
+        "placa danada",
+        "mainboard",
+        "tarjeta electronica",
+        "sensor de proximidad quemado",
+        "se apaga calentador",
+        "conector de red",
+        "desconfiguracion ip",
+        "no funciona golpeador horno"
+      ],
+      "linea": "universal"
+    },
+    {
+      "id": "MOT-50",
+      "nombre": "cambio de tinta",
+      "definicion": "Cambio, recarga o carga de tinta.",
+      "variantes": [
+        "cambio de tinta",
+        "cambio tinta",
+        "recarga de tinta",
+        "carga de tinta"
+      ],
+      "linea": "universal"
+    },
+    {
+      "id": "MOT-51",
+      "nombre": "ajuste de equipo",
+      "definicion": "Ajuste o regulación del equipo.",
+      "variantes": [
+        "ajuste",
+        "ajustes",
+        "ajuste de equipo",
+        "regulacion",
+        "ajustar"
+      ],
+      "linea": "universal"
+    },
+    {
+      "id": "MOT-52",
+      "nombre": "limpieza",
+      "definicion": "Limpieza general del equipo o del cabezal.",
+      "variantes": [
+        "limpieza",
+        "limpieza general",
+        "limpieza de equipo",
+        "limpieza de cabezal",
+        "mala limpieza y veteado de cmyn"
+      ],
+      "linea": "universal"
+    },
+    {
+      "id": "MOT-53",
+      "nombre": "reparación",
+      "definicion": "Reparación del equipo.",
+      "variantes": [
+        "reparacion",
+        "reparar"
+      ],
+      "linea": "universal"
+    },
+    {
+      "id": "MOT-54",
+      "nombre": "prueba o test",
+      "definicion": "Prueba, test o verificación del equipo.",
+      "variantes": [
+        "test malo",
+        "test incompleto",
+        "test",
+        "prueba",
+        "pruebas",
+        "prueba de impresion"
+      ],
+      "linea": "universal"
+    }
+  ]
+}

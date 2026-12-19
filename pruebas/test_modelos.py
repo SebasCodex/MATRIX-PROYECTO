@@ -1,0 +1,113 @@
+"""Pruebas del cliente Google Gemini en modo mock y de sus respuestas REST."""
+from __future__ import annotations
+
+import json
+import os
+import tempfile
+import unittest
+from io import BytesIO
+from unittest.mock import patch
+from pathlib import Path
+
+from scripts.modelos import ClienteModelos, ErrorModelo, _parsear_gemini, calcular_costo, cargar_env
+
+
+class PruebasModelos(unittest.TestCase):
+    def test_mock_no_requiere_clave(self) -> None:
+        respuesta = ClienteModelos(perfil="gemini", modo="mock").completar("hola")
+        self.assertEqual(respuesta.modo, "mock")
+        self.assertEqual(respuesta.texto, '{"mock": true}')
+        self.assertEqual(respuesta.costo_usd, 0.0)
+        self.assertEqual(respuesta.perfil, "gemini")
+
+    def test_parsea_gemini(self) -> None:
+        texto, entrada, salida = _parsear_gemini({
+            "candidates": [{"content": {"parts": [{"text": "hola"}]}}],
+            "usageMetadata": {"promptTokenCount": 10, "candidatesTokenCount": 5},
+        })
+        self.assertEqual(texto, "hola")
+        self.assertEqual((entrada, salida), (10, 5))
+
+    def test_gemini_sin_candidatos_falla(self) -> None:
+        with self.assertRaisesRegex(ErrorModelo, "no devolvió candidatos"):
+            _parsear_gemini({"candidates": []})
+
+    def test_costo_por_millon(self) -> None:
+        tarifa = {"entrada_usd_por_millon_tokens": 3.0, "salida_usd_por_millon_tokens": 15.0}
+        self.assertEqual(calcular_costo(1_000_000, 1_000_000, tarifa), 18.0)
+        self.assertEqual(calcular_costo(500_000, 0, tarifa), 1.5)
+
+    def test_real_sin_modelo_falla(self) -> None:
+        with tempfile.TemporaryDirectory() as temporal:
+            config = Path(temporal) / "modelos.json"
+            config.write_text(json.dumps({"modo_real_habilitado": True, "proveedores": {
+                "gemini": {"modelo_id": None, "estado": "verificado", "tarifa": {
+                    "entrada_usd_por_millon_tokens": 3, "salida_usd_por_millon_tokens": 15}}
+            }}), encoding="utf-8")
+            cliente = ClienteModelos("gemini", "real", config, Path(temporal) / ".env")
+            with self.assertRaisesRegex(ErrorModelo, "modelo_id"):
+                cliente.completar("hola")
+
+    def test_real_sin_clave_falla(self) -> None:
+        with tempfile.TemporaryDirectory() as temporal:
+            config = Path(temporal) / "modelos.json"
+            config.write_text(json.dumps({"modo_real_habilitado": True, "proveedores": {
+                "gemini": {"modelo_id": "gemini-test", "estado": "verificado", "tarifa": {
+                    "entrada_usd_por_millon_tokens": 3, "salida_usd_por_millon_tokens": 15}}
+            }}), encoding="utf-8")
+            anterior = os.environ.pop("GEMINI_API_KEY", None)
+            try:
+                cliente = ClienteModelos("gemini", "real", config, Path(temporal) / ".env")
+                with self.assertRaisesRegex(ErrorModelo, "GEMINI_API_KEY"):
+                    cliente.completar("hola")
+            finally:
+                if anterior is not None:
+                    os.environ["GEMINI_API_KEY"] = anterior
+
+
+    def test_llamada_real_usa_endpoint_y_formato_gemini(self) -> None:
+        with tempfile.TemporaryDirectory() as temporal:
+            config = Path(temporal) / "modelos.json"
+            config.write_text(json.dumps({"modo_real_habilitado": True, "proveedores": {
+                "gemini": {"modelo_id": "gemini-test", "estado": "verificado", "tarifa": {
+                    "entrada_usd_por_millon_tokens": 1, "salida_usd_por_millon_tokens": 2}}
+            }}), encoding="utf-8")
+            respuesta_api = {
+                "modelVersion": "gemini-test-version",
+                "candidates": [{"content": {"parts": [{"text": "MATRIX OK"}]}}],
+                "usageMetadata": {"promptTokenCount": 4, "candidatesTokenCount": 2},
+            }
+            with patch.dict(os.environ, {"GEMINI_API_KEY": "clave-prueba"}), \
+                 patch("scripts.modelos.urllib.request.urlopen", return_value=BytesIO(json.dumps(respuesta_api).encode())) as llamada:
+                cliente = ClienteModelos("gemini", "real", config, Path(temporal) / ".env")
+                resultado = cliente.completar("hola", sistema="responde", max_tokens=20)
+            peticion = llamada.call_args.args[0]
+            cuerpo = json.loads(peticion.data.decode("utf-8"))
+            self.assertIn("/models/gemini-test:generateContent", peticion.full_url)
+            self.assertEqual(peticion.get_header("X-goog-api-key"), "clave-prueba")
+            self.assertEqual(cuerpo["systemInstruction"]["parts"][0]["text"], "responde")
+            self.assertEqual(cuerpo["generationConfig"]["maxOutputTokens"], 20)
+            self.assertEqual(resultado.texto, "MATRIX OK")
+            self.assertEqual((resultado.tokens_entrada, resultado.tokens_salida), (4, 2))
+            self.assertEqual(resultado.modelo, "gemini-test-version")
+
+    def test_carga_env_sin_sobrescribir(self) -> None:
+        variable = "MATRIX_TEST_MODELOS"
+        anterior = os.environ.pop(variable, None)
+        try:
+            with tempfile.TemporaryDirectory() as temporal:
+                ruta = Path(temporal) / ".env"
+                ruta.write_text(f"{variable}=desde_archivo\n", encoding="utf-8")
+                cargar_env(ruta)
+                self.assertEqual(os.environ[variable], "desde_archivo")
+                os.environ[variable] = "desde_entorno"
+                cargar_env(ruta)
+                self.assertEqual(os.environ[variable], "desde_entorno")
+        finally:
+            os.environ.pop(variable, None)
+            if anterior is not None:
+                os.environ[variable] = anterior
+
+
+if __name__ == "__main__":
+    unittest.main()
