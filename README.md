@@ -55,7 +55,7 @@ python -m unittest discover -s pruebas
 scripts/entrega.ps1
 ```
 
-El modo real de modelos permanece deshabilitado hasta cargar claves, IDs, versiones y tarifas oficiales en `config/modelos.json`. La posventa con nombres se genera solo en `resultados_privados/` y no se versiona.
+El modo real usa `gemini-3.8-flash` con las tres claves locales, modelo y tarifas verificadas. La posventa con nombres se genera solo en `resultados_privados/` y no se versiona.
 
 ## Limpieza de exportaciones
 
@@ -137,7 +137,7 @@ python -m pytest -q
 
 La ingesta simulada genera `wiki-gemini/` y registra el perfil `gemini-sim`. No realiza llamadas externas ni representa resultados de un modelo real.
 
-El cliente REST de Gemini se usa desde `scripts/fichas_modelo.py`. El modo real permanece deshabilitado en `config/modelos.json` hasta verificar modelo y tarifas oficiales, completar la anonimización, configurar `GEMINI_API_KEY` localmente y obtener autorización de Coordinación. No se habilita el modo real solo por añadir una clave.
+El cliente REST de Gemini se usa desde `scripts/fichas_modelo.py`. El modo real está habilitado en `config/modelos.json` para `gemini-3.8-flash`, con claves locales y tarifas verificadas. Solo se permite después de la anonimización y autorización correspondientes.
 
 Los scripts de comparación A/B de dos proveedores quedan fuera del flujo operativo de proveedor único; no deben utilizarse para afirmar que Gemini fue comparado contra otro modelo. Las funciones independientes de calidad, validación de wiki, privacidad y métricas se conservan.
 

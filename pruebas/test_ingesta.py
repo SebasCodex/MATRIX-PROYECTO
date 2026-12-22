@@ -21,6 +21,7 @@ from ingesta import (
     campo_o_no_registrado,
     crear_paginas_simuladas,
     fusionar_pagina,
+    validar_fuentes_anonimizadas,
 )
 
 
@@ -39,6 +40,35 @@ def ejecutar(*argumentos: str, cwd: Path) -> subprocess.CompletedProcess[str]:
 
 
 class PruebasIngesta(unittest.TestCase):
+    def test_uuid_de_reporte_no_activa_falsa_deteccion_telefono(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="matrix-ingesta-pii-") as temporal:
+            base = Path(temporal)
+            fuentes = base / "fuentes"
+            privado = base / "datos_privados"
+            fuentes.mkdir()
+            privado.mkdir()
+            ruta = fuentes / "R-337d07f3-428e-4036-8191-335da33c796b.md"
+            ruta.write_text(
+                "# Reporte de servicio\n"
+                "- **Número de reporte**: 337d07f3-428e-4036-8191-335da33c796b\n"
+                "- **Cliente/empresa**: CLI-0001\n",
+                encoding="utf-8",
+            )
+            with (privado / "tabla_codigos.csv").open(
+                "w", encoding="utf-8", newline=""
+            ) as archivo:
+                archivo.write(
+                    "tipo,clave,valor_original,codigo\n"
+                    "telefono,337d07f3428e4036,337d07f3428e4036,\n"
+                )
+            reportes = [{
+                "id": ruta.stem,
+                "ruta": ruta,
+                "contenido": ruta.read_text(encoding="utf-8"),
+                "campos": {"reporte": ruta.stem},
+            }]
+            validar_fuentes_anonimizadas(fuentes, privado, reportes)
+
     def test_linea_de_impresion_se_lee_como_linea_de_produccion(self) -> None:
         self.assertEqual(
             campo_o_no_registrado(

@@ -17,6 +17,13 @@ import verificar_esquema
 
 
 class PruebasEsquemaV2(unittest.TestCase):
+    def test_extraer_citas_no_confunde_sprinter_180_con_reporte(self) -> None:
+        citas = verificar_esquema.extraer_citas(
+            "SPRINTER-180 DX5 [R-001416]",
+            "R-[A-Za-z0-9][A-Za-z0-9-]*",
+        )
+        self.assertEqual(citas, {"R-001416"})
+
     def test_boveda_sintetica_valida_diez_fichas_siete_tipos_y_tres_niveles(self) -> None:
         errores = verificar_esquema.verificar_esquema()
         self.assertEqual(errores, [])

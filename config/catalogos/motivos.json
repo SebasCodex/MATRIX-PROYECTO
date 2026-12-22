@@ -264,7 +264,8 @@
       "variantes": [
         "cabezal golpea el material",
         "colisión de cabezal",
-        "cabezal choca al imprimir"
+        "cabezal choca al imprimir",
+        "golpe con material"
       ],
       "linea": "universal"
     },
@@ -417,7 +418,15 @@
         "evaluacion",
         "revision tecnica",
         "revision del equipo",
-        "inspeccion maquina laser"
+        "inspeccion maquina laser",
+        "supervision",
+        "visita",
+        "ver maquina",
+        "finalizar servicio",
+        "conclusion",
+        "funcion de maquina",
+        "insta",
+        "retorno"
       ],
       "linea": "universal"
     },
@@ -456,7 +465,8 @@
         "cambio de cabezales",
         "reemplazo de cabezal",
         "cabezal nuevo",
-        "cambio cabezal h2"
+        "cambio cabezal h2",
+        "manten camb de cabezal"
       ],
       "linea": "universal"
     },
@@ -502,7 +512,10 @@
         "cambio de manguera",
         "cambio de cable flats",
         "cambio de resistencia",
-        "cambio de base cap"
+        "cambio de base cap",
+        "colocacion placas",
+        "retiro de placas",
+        "fallo en tensador"
       ],
       "linea": "universal"
     },
@@ -523,7 +536,14 @@
         "amarillo tapado",
         "boquillas tapadas",
         "nozle negro tapado",
-        "nozlee check amarillo tapado"
+        "nozlee check amarillo tapado",
+        "cabeza 1 cruzado",
+        "cabezal blanco disparejo",
+        "cabezal danado",
+        "cabezal golpeado",
+        "cabezal obstruido",
+        "el blanco no pinta",
+        "no sale blanco"
       ],
       "linea": "universal"
     },
@@ -541,7 +561,10 @@
         "secado de cabezales",
         "secado de tinta blanco",
         "tinta seca",
-        "tinta secada"
+        "tinta secada",
+        "no seca la tinta",
+        "secano",
+        "se cuartea"
       ],
       "linea": "universal"
     },
@@ -590,7 +613,17 @@
         "problema con el cabezal cruzado",
         "no sale mucho varniz",
         "se va el barniz",
-        "goteo y manchado"
+        "goteo y manchado",
+        "blanco incompleto",
+        "blanco no sale bien",
+        "h1 no sale correctamente",
+        "linea negra en amarillo",
+        "no sale el blanco",
+        "puntos blancos en el papel",
+        "rodillo se va para un lado",
+        "se atraviesa el papel",
+        "tensador",
+        "sumbleo"
       ],
       "linea": "universal"
     },
@@ -630,7 +663,17 @@
         "inoperativo",
         "inoperativa",
         "maquina no funciona",
-        "equipo no funciona"
+        "equipo no funciona",
+        "maquina no prende",
+        "poner operativa la maquina",
+        "dejar operativa maquina",
+        "dejar operativo la maquina",
+        "desabilitacion de maquina",
+        "no prende la plancha del",
+        "se para cada cierto tiempo",
+        "la maquina se para cada metro",
+        "maquina no reconoce eje k",
+        "que requiere para funcionar"
       ],
       "linea": "universal"
     },
@@ -649,7 +692,13 @@
         "se apaga calentador",
         "conector de red",
         "desconfiguracion ip",
-        "no funciona golpeador horno"
+        "no funciona golpeador horno",
+        "no reconoce los redes",
+        "se desconfiguro",
+        "no encendia",
+        "no funciona golpeador",
+        "convertir a 4h",
+        "convertir a 4h insp"
       ],
       "linea": "universal"
     },
@@ -661,7 +710,10 @@
         "cambio de tinta",
         "cambio tinta",
         "recarga de tinta",
-        "carga de tinta"
+        "carga de tinta",
+        "mancha de tec 86",
+        "rebal se de tinta",
+        "sustitucion de tinta amarilla"
       ],
       "linea": "universal"
     },

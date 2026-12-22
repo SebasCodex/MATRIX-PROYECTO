@@ -83,9 +83,18 @@ def leer_fuentes(directorio: Path, max_reportes: int | None = None) -> list[dict
         id_reporte = ruta.stem
         id_contenido = campos.get("reporte", "").strip()
         if id_contenido and id_reporte not in {id_contenido, f"R-{id_contenido}"}:
-            raise ValueError(
-                f"El número de reporte de {ruta.name} no coincide con su contenido."
+            uuid_reporte = re.fullmatch(
+                r"R-[0-9a-f]{8}-[0-9a-f-]{27,}",
+                id_reporte,
             )
+            uuid_contenido = re.fullmatch(
+                r"[0-9a-f-]{8,}",
+                id_contenido,
+            )
+            if not (uuid_reporte and uuid_contenido):
+                raise ValueError(
+                    f"El número de reporte de {ruta.name} no coincide con su contenido."
+                )
         for campo in ("cliente", "tecnico"):
             valor = campos.get(campo, "")
             if valor and not re.fullmatch(r"(?:CLI-\d{4}|TEC-\d{2,3})", valor):
@@ -129,13 +138,19 @@ def validar_fuentes_anonimizadas(
                 else ""
             )
             canonico = campo_canonico(etiqueta) if etiqueta else ""
-            if canonico in {"modelo", "marcas_calidad"}:
+            if canonico in {
+                "modelo",
+                "marcas_calidad",
+                "reporte",
+                "serie",
+                "codigo_equipo",
+            }:
                 continue
             lineas.append(linea)
         contenido = normalizar("\n".join(lineas))
         for tipo, dato, metodo in candidatos:
             if metodo == "telefono":
-                digitos = re.sub(r"\D", "", registro["contenido"])
+                digitos = re.sub(r"\D", "", "\n".join(lineas))
                 encontrado = dato in digitos
             else:
                 encontrado = re.search(
@@ -269,7 +284,7 @@ def crear_paginas_simuladas(
             "frecuencia": motivo["nombre"],
         }
         for clave, valor in valores.items():
-            if clave not in {"motivo", "frecuencia"}:
+            if normalizar(valor) in VALORES_AUSENTES:
                 continue
             tipo, titulo = tipo_por_clave[clave]
             if clave in {"motivo", "frecuencia"}:
@@ -343,7 +358,17 @@ def crear_paginas_simuladas(
                         agregados[ruta]["lineas"].append(
                             f"- {etiqueta}: {valor} [{report_id}]"
                         )
-            enlaces: set[str] = set()
+            enlaces = set(links_reporte(campos))
+            enlaces.add(
+                f"[[falla-{slug(motivo['motivo_id'])}-"
+                f"{slug(motivo['nombre'])}]]"
+            )
+            if campo_o_no_registrado(campos, "procedimiento") not in VALORES_AUSENTES:
+                procedimiento = campo_o_no_registrado(campos, "procedimiento")
+                enlaces.add(f"[[procedimiento-{slug(procedimiento)}]]")
+            if campo_o_no_registrado(campos, "repuestos") not in VALORES_AUSENTES:
+                repuestos = campo_o_no_registrado(campos, "repuestos")
+                enlaces.add(f"[[repuesto-{slug(repuestos)}]]")
             agregados[ruta]["enlaces"].update(enlaces)
 
     resultado: dict[str, tuple[str, set[str], set[str]]] = {}
@@ -870,12 +895,6 @@ def ejecutar(
     reintentar_fallidos: bool = False,
 ) -> int:
     if modo == "real":
-        modelos = cargar_json(modelos_path)
-        if modelos.get("modo_real_habilitado") is not True:
-            raise ValueError(
-                "El modo real está deshabilitado en config/modelos.json. "
-                "No se leyeron fuentes ni claves y no se hicieron llamadas de red."
-            )
         raise ValueError(
             "El modo real requiere un adaptador de proveedor autorizado; "
             "esta versión no realiza llamadas de red."

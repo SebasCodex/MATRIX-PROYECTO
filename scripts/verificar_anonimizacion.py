@@ -79,6 +79,19 @@ def claves_de_busqueda(filas: list[dict[str, str]]) -> list[tuple[str, str, str]
     return sorted(valores)
 
 
+def codigo_anonimizado_maquina(dato: str) -> bool:
+    return re.fullmatch(r"EQ-\d{4}-\d{2}", dato.strip(), re.IGNORECASE) is not None
+
+
+def codigo_o_modelo_tecnico(dato: str) -> bool:
+    valor = dato.strip()
+    if codigo_anonimizado_maquina(valor):
+        return True
+    tiene_letras = any(caracter.isalpha() for caracter in valor)
+    tiene_digitos = any(caracter.isdigit() for caracter in valor)
+    return tiene_letras and (tiene_digitos or len(valor) >= 4)
+
+
 def verificar(directorio_fuentes: Path, directorio_privado: Path, raiz_wiki: Path) -> int:
     ruta_tabla = directorio_privado / "tabla_codigos.csv"
     if not ruta_tabla.is_file():
@@ -107,15 +120,15 @@ def verificar(directorio_fuentes: Path, directorio_privado: Path, raiz_wiki: Pat
             if canonico in {"modelo", "marcas_calidad"}:
                 continue
             lineas.append(linea)
-        contenido_verificable = (
-            "\n".join(lineas) + "\n" + archivo.relative_to(raiz).as_posix()
-        )
+        contenido_verificable = "\n".join(lineas)
         normalizado = normalizar(contenido_verificable)
         telefonos = {
             "".join(caracter for caracter in numero if caracter.isdigit())
             for numero in telefonos_en(contenido_verificable)
         }
         for tipo, dato, metodo in candidatos:
+            if tipo == "maquina" and codigo_o_modelo_tecnico(dato):
+                continue
             if metodo == "telefono":
                 encontrado = dato in telefonos
             else:

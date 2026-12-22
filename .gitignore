@@ -24,3 +24,5 @@ __pycache__/
 !metricas/lotes.csv
 !docs/calidad-datos-706.csv
 resultados_privados/
+salidas_batch_gemini_*/
+salidas_standard_gemini_*/

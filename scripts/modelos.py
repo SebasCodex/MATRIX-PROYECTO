@@ -83,6 +83,8 @@ def _parsear_gemini(datos: dict[str, Any]) -> tuple[str, int, int]:
 
 
 class ClienteModelos:
+    ultimo_llamado_real = 0.0
+
     def __init__(self, perfil: str = "gemini", modo: str = "mock",
                  config: Path = Path("config/modelos.json"), env: Path = Path(".env"),
                  timeout: int = 60, reintentos: int = 2,
@@ -112,33 +114,58 @@ class ClienteModelos:
         return modelo.strip().removeprefix("models/")
 
     def _clave(self) -> str:
-        clave = os.environ.get("GEMINI_API_KEY", "").strip()
-        if not clave:
-            raise ErrorModelo("Falta GEMINI_API_KEY en el entorno o en .env.")
-        return clave
+        claves = self._claves()
+        return claves[0]
 
-    def _post(self, url: str, cabeceras: dict[str, str], cuerpo: dict[str, Any]) -> dict[str, Any]:
+    def _claves(self) -> list[str]:
+        claves: list[str] = []
+        for nombre in ("GEMINI_API_KEY", "GEMINI_API_KEY_2", "GEMINI_API_KEY_3"):
+            clave = os.environ.get(nombre, "").strip()
+            if clave and clave not in claves:
+                claves.append(clave)
+        for clave in os.environ.get("GEMINI_API_KEYS", "").split(","):
+            clave = clave.strip()
+            if clave and clave not in claves:
+                claves.append(clave)
+        if not claves:
+            raise ErrorModelo("Falta GEMINI_API_KEY en el entorno o en .env.")
+        return claves
+
+    def _post(self, url: str, cabeceras: dict[str, str], cuerpo: dict[str, Any],
+              claves: list[str] | None = None) -> dict[str, Any]:
         datos = json.dumps(cuerpo).encode("utf-8")
         ultimo_error: Exception | None = None
-        for intento in range(self.reintentos + 1):
-            peticion = urllib.request.Request(url, data=datos,
-                headers={**cabeceras, "Content-Type": "application/json"}, method="POST")
-            try:
-                with urllib.request.urlopen(peticion, timeout=self.timeout) as respuesta:
-                    return json.loads(respuesta.read().decode("utf-8"))
-            except urllib.error.HTTPError as error:
-                detalle = error.read().decode("utf-8", errors="replace")[:500]
-                ultimo_error = ErrorModelo(f"HTTP {error.code} de Gemini: {detalle}")
-                if error.code not in {429, 500, 502, 503, 504} or intento >= self.reintentos:
-                    break
-            except (urllib.error.URLError, TimeoutError) as error:
-                ultimo_error = ErrorModelo(f"No se pudo conectar con Gemini: {error}")
-                if intento >= self.reintentos:
-                    break
-            time.sleep(1 + intento)
+        lista_claves = claves or [cabeceras.get("x-goog-api-key", "")]
+        for indice_clave, clave in enumerate(lista_claves):
+            cabeceras_clave = {**cabeceras, "x-goog-api-key": clave}
+            for intento in range(self.reintentos + 1):
+                peticion = urllib.request.Request(url, data=datos,
+                    headers={**cabeceras_clave, "Content-Type": "application/json"}, method="POST")
+                try:
+                    with urllib.request.urlopen(peticion, timeout=self.timeout) as respuesta:
+                        return json.loads(respuesta.read().decode("utf-8"))
+                except urllib.error.HTTPError as error:
+                    detalle = error.read().decode("utf-8", errors="replace")[:500]
+                    ultimo_error = ErrorModelo(f"HTTP {error.code} de Gemini: {detalle}")
+                    if error.code in {401, 403, 429, 500, 502, 503, 504} and indice_clave < len(lista_claves) - 1:
+                        break
+                    if error.code not in {429, 500, 502, 503, 504} or intento >= self.reintentos:
+                        raise ultimo_error
+                    time.sleep(12 * (2 ** intento))
+                except (urllib.error.URLError, TimeoutError) as error:
+                    ultimo_error = ErrorModelo(f"No se pudo conectar con Gemini: {error}")
+                    if intento >= self.reintentos:
+                        break
+                    time.sleep(12 * (2 ** intento))
         raise ultimo_error or ErrorModelo("Error desconocido al llamar a Gemini.")
 
-    def completar(self, prompt: str, sistema: str = "", max_tokens: int = 2048) -> RespuestaModelo:
+    def completar(
+        self,
+        prompt: str,
+        sistema: str = "",
+        max_tokens: int = 2048,
+        response_mime_type: str = "",
+    ) -> RespuestaModelo:
         if not isinstance(prompt, str) or not prompt.strip():
             raise ErrorModelo("El prompt no puede estar vacío.")
         if max_tokens < 1:
@@ -151,17 +178,29 @@ class ClienteModelos:
             raise ErrorModelo("El modo real está deshabilitado en config/modelos.json.")
         if proveedor.get("estado") != "verificado":
             raise ErrorModelo("Gemini no está verificado y autorizado en config/modelos.json.")
-        modelo, clave = self.modelo, self._clave()
+        ahora = time.monotonic()
+        espera = 12.0 - (ahora - ClienteModelos.ultimo_llamado_real)
+        if espera > 0:
+            time.sleep(espera)
+        ClienteModelos.ultimo_llamado_real = time.monotonic()
+        modelo, claves = self.modelo, self._claves()
         tarifa = proveedor.get("tarifa", {})
         # Verificar tarifas antes de enviar una petición potencialmente facturable.
         calcular_costo(0, 0, tarifa)
+        generacion = {
+            "maxOutputTokens": max_tokens,
+            "temperature": 0,
+        }
+        if response_mime_type:
+            generacion["responseMimeType"] = response_mime_type
         cuerpo: dict[str, Any] = {
             "contents": [{"role": "user", "parts": [{"text": prompt}]}],
-            "generationConfig": {"maxOutputTokens": max_tokens, "temperature": 0},
+            "generationConfig": generacion,
         }
         if sistema:
             cuerpo["systemInstruction"] = {"parts": [{"text": sistema}]}
-        datos = self._post(GEMINI_URL.format(modelo=modelo), {"x-goog-api-key": clave}, cuerpo)
+        datos = self._post(GEMINI_URL.format(modelo=modelo),
+                           {"x-goog-api-key": claves[0]}, cuerpo, claves)
         texto, entrada, salida = _parsear_gemini(datos)
         costo = calcular_costo(entrada, salida, tarifa)
         modelo_usado = datos.get("modelVersion") or modelo

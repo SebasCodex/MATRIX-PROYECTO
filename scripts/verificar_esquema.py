@@ -171,6 +171,15 @@ def nombre_pagina_falla(texto: str, catalogo_motivos: dict[str, Any]) -> str:
     )
 
 
+def extraer_citas(texto: str, patron_cita: str) -> set[str]:
+    regex = re.compile(
+        r"(?<![A-Za-z0-9])(?:"
+        + patron_cita
+        + r")(?![A-Za-z0-9-])"
+    )
+    return set(regex.findall(texto))
+
+
 def _leer_metadatos(texto: str) -> tuple[dict[str, str], str]:
     lineas = texto.splitlines()
     if not lineas or lineas[0].strip() != "---":
@@ -252,7 +261,6 @@ def verificar_esquema(
         indice_catalogos = _indice_catalogos(catalogos)
     except (OSError, ValueError, json.JSONDecodeError) as error:
         return [f"No se pudieron validar los catálogos: {error}"]
-    regex_cita = re.compile(configuracion["patron_cita"])
     fuentes = {
         ruta.stem
         for ruta in ruta_fuentes.rglob("*.md")
@@ -292,31 +300,52 @@ def verificar_esquema(
         if nivel not in niveles:
             errores.append(f"{ruta.name}: nivel de conocimiento inválido.")
             continue
+        catalogo_no_registrado = (
+            tipo in {"maquina", "modelo", "procedimiento", "pendiente", "repuesto", "frecuencia"}
+            and catalogo_id == "no registrado"
+        )
+        if catalogo_no_registrado:
+            nombre_canonico = ""
+        else:
+            try:
+                nombre_canonico = indice_catalogos[catalogo_id]["nombre"]
+            except KeyError:
+                nombre_canonico = ""
         try:
-            esperado = nombre_pagina_canonica(tipo, catalogo_id, configuracion, catalogos)
+            if catalogo_no_registrado:
+                esperado = ruta.stem
+            else:
+                esperado = nombre_pagina_canonica(tipo, catalogo_id, configuracion, catalogos)
         except (KeyError, ValueError) as error:
             errores.append(f"{ruta.name}: {error}")
             continue
         permitido = tipos[tipo]["catalogos"]
-        if indice_catalogos.get(catalogo_id, {}).get("catalogo") not in permitido:
+        catalogo_permitido = (
+            catalogo_no_registrado
+            or indice_catalogos.get(catalogo_id, {}).get("catalogo") in permitido
+        )
+        if not catalogo_permitido:
             errores.append(f"{ruta.name}: ID fuera del catálogo permitido para {tipo}.")
         if ruta.stem != esperado:
             errores.append(f"{ruta.name}: nombre no derivado del ID y nombre canónico.")
         entidad = (tipo, catalogo_id)
-        if entidad in entidades:
+        if not catalogo_no_registrado and entidad in entidades:
             errores.append(f"{ruta.name}: hay más de una página para {tipo} / {catalogo_id}.")
-        entidades.add(entidad)
+        if not catalogo_no_registrado:
+            entidades.add(entidad)
 
-        nombre_canonico = indice_catalogos[catalogo_id]["nombre"]
         titulos = [linea[2:].strip() for linea in cuerpo.splitlines() if linea.startswith("# ")]
-        if not titulos or normalizar(titulos[0]) != normalizar(nombre_canonico):
+        if (
+            not catalogo_no_registrado
+            and (not titulos or normalizar(titulos[0]) != normalizar(nombre_canonico))
+        ):
             errores.append(f"{ruta.name}: el título debe ser el nombre canónico del catálogo.")
         if metadatos.get("origen") not in ORIGENES_VALIDOS:
             errores.append(
                 f"{ruta.name}: origen debe identificar datos sintéticos, de modelo o de fichas."
             )
 
-        citas = set(regex_cita.findall(cuerpo))
+        citas = extraer_citas(cuerpo, configuracion["patron_cita"])
         total_citas += len(citas)
         if not citas:
             errores.append(f"{ruta.name}: no contiene citas.")

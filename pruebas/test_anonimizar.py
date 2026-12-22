@@ -25,6 +25,69 @@ def ejecutar(*argumentos: str, cwd: Path) -> subprocess.CompletedProcess[str]:
 
 
 class PruebasAnonimizacion(unittest.TestCase):
+    def test_excepcion_codigo_maquina_no_excluye_contactos(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="matrix-pii-code-") as temporal:
+            base = Path(temporal)
+            fuentes = base / "fuentes"
+            privado = base / "datos_privados"
+            fuentes.mkdir()
+            privado.mkdir()
+            (fuentes / "R-987654321.md").write_text(
+                "# Reporte sintético\n"
+                "- Equipo: EQ-0001-01\n"
+                "- Contacto: +51 987 654 321\n",
+                encoding="utf-8",
+            )
+            with (privado / "tabla_codigos.csv").open(
+                "w", encoding="utf-8", newline=""
+            ) as archivo:
+                archivo.write(
+                    "tipo,clave,valor_original,codigo\n"
+                    "maquina,eq-0001-01,EQ-0001-01,EQ-0001-01\n"
+                    "telefono,987654321,+51 987 654 321,\n"
+                )
+
+            resultado = ejecutar(
+                str(RAIZ / "scripts" / "verificar_anonimizacion.py"),
+                "--fuentes", str(fuentes),
+                "--datos-privados", str(privado),
+                "--raiz-wiki", str(base),
+                cwd=base,
+            )
+            self.assertEqual(resultado.returncode, 1)
+            self.assertIn("Verificación fallida: 1 coincidencias.", resultado.stderr)
+            self.assertIn("(tipo: telefono)", resultado.stdout)
+            self.assertNotIn("(tipo: maquina)", resultado.stdout)
+
+    def test_nombre_uuid_no_activa_falsa_deteccion_telefono(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="matrix-pii-filename-") as temporal:
+            base = Path(temporal)
+            fuentes = base / "fuentes"
+            privado = base / "datos_privados"
+            fuentes.mkdir()
+            privado.mkdir()
+            (fuentes / "R-987654321-428e-4096.md").write_text(
+                "# Reporte de servicio\n- **Cliente/empresa**: CLI-0001\n",
+                encoding="utf-8",
+            )
+            with (privado / "tabla_codigos.csv").open(
+                "w", encoding="utf-8", newline=""
+            ) as archivo:
+                archivo.write(
+                    "tipo,clave,valor_original,codigo\n"
+                    "telefono,987654321,987654321,\n"
+                )
+
+            resultado = ejecutar(
+                str(RAIZ / "scripts" / "verificar_anonimizacion.py"),
+                "--fuentes", str(fuentes),
+                "--datos-privados", str(privado),
+                "--raiz-wiki", str(base),
+                cwd=base,
+            )
+            self.assertEqual(resultado.returncode, 0, resultado.stderr)
+            self.assertIn("0 coincidencias", resultado.stdout)
+
     def test_codigos_persisten_verificacion_falla_y_reversion(self) -> None:
         with tempfile.TemporaryDirectory(prefix="matrix-t02-") as temporal:
             base = Path(temporal)

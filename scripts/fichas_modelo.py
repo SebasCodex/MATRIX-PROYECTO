@@ -219,6 +219,7 @@ def main(argumentos: list[str] | None = None) -> int:
         costo = 0.0
         errores = 0
 
+        errores_consecutivos = 0
         for ruta in rutas:
             try:
                 campos, contenido = cargar_reporte(ruta)
@@ -232,7 +233,8 @@ def main(argumentos: list[str] | None = None) -> int:
                     respuesta = cliente.completar(
                         prompt_ficha(contenido, motivos_txt, causas_txt),
                         sistema="Sos un analista técnico. Respondés solo JSON válido y no inventás datos.",
-                        max_tokens=1500,
+                        max_tokens=1024,
+                        response_mime_type="application/json",
                     )
                     datos = extraer_json(respuesta.texto)
                     datos["reporte_id"] = ruta.stem
@@ -247,10 +249,18 @@ def main(argumentos: list[str] | None = None) -> int:
 
                 destino = opciones.salida / f"{ruta.stem}.md"
                 destino.write_text(renderizar_ficha(ficha), encoding="utf-8")
+                errores_consecutivos = 0
                 print(f"Ficha {ruta.stem}: {ficha['motivo_id']} / {ficha['resultado']}")
             except (OSError, ValueError, ErrorModelo) as error:
                 errores += 1
+                errores_consecutivos += 1
                 print(f"Error en {ruta.name}: {error}", file=sys.stderr)
+                if opciones.modo == "real" and errores_consecutivos >= 3:
+                    print(
+                        "Se detiene el piloto: 3 errores consecutivos.",
+                        file=sys.stderr,
+                    )
+                    break
 
         duracion = time.perf_counter() - inicio
         if opciones.metricas:

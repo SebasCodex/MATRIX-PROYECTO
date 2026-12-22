@@ -5,6 +5,7 @@ import json
 import os
 import tempfile
 import unittest
+import urllib.error
 from io import BytesIO
 from unittest.mock import patch
 from pathlib import Path
@@ -55,14 +56,16 @@ class PruebasModelos(unittest.TestCase):
                 "gemini": {"modelo_id": "gemini-test", "estado": "verificado", "tarifa": {
                     "entrada_usd_por_millon_tokens": 3, "salida_usd_por_millon_tokens": 15}}
             }}), encoding="utf-8")
-            anterior = os.environ.pop("GEMINI_API_KEY", None)
+            nombres = ("GEMINI_API_KEY", "GEMINI_API_KEY_2", "GEMINI_API_KEY_3", "GEMINI_API_KEYS")
+            anteriores = {nombre: os.environ.pop(nombre, None) for nombre in nombres}
             try:
                 cliente = ClienteModelos("gemini", "real", config, Path(temporal) / ".env")
                 with self.assertRaisesRegex(ErrorModelo, "GEMINI_API_KEY"):
                     cliente.completar("hola")
             finally:
-                if anterior is not None:
-                    os.environ["GEMINI_API_KEY"] = anterior
+                for nombre, anterior in anteriores.items():
+                    if anterior is not None:
+                        os.environ[nombre] = anterior
 
 
     def test_llamada_real_usa_endpoint_y_formato_gemini(self) -> None:
@@ -80,16 +83,55 @@ class PruebasModelos(unittest.TestCase):
             with patch.dict(os.environ, {"GEMINI_API_KEY": "clave-prueba"}), \
                  patch("scripts.modelos.urllib.request.urlopen", return_value=BytesIO(json.dumps(respuesta_api).encode())) as llamada:
                 cliente = ClienteModelos("gemini", "real", config, Path(temporal) / ".env")
-                resultado = cliente.completar("hola", sistema="responde", max_tokens=20)
+                resultado = cliente.completar(
+                    "hola",
+                    sistema="responde",
+                    max_tokens=20,
+                    response_mime_type="application/json",
+                )
             peticion = llamada.call_args.args[0]
             cuerpo = json.loads(peticion.data.decode("utf-8"))
             self.assertIn("/models/gemini-test:generateContent", peticion.full_url)
             self.assertEqual(peticion.get_header("X-goog-api-key"), "clave-prueba")
             self.assertEqual(cuerpo["systemInstruction"]["parts"][0]["text"], "responde")
             self.assertEqual(cuerpo["generationConfig"]["maxOutputTokens"], 20)
+            self.assertEqual(
+                cuerpo["generationConfig"]["responseMimeType"],
+                "application/json",
+            )
             self.assertEqual(resultado.texto, "MATRIX OK")
             self.assertEqual((resultado.tokens_entrada, resultado.tokens_salida), (4, 2))
             self.assertEqual(resultado.modelo, "gemini-test-version")
+
+    def test_real_falla_sobre_clave_429_y_prueba_siguiente_clave(self) -> None:
+        with tempfile.TemporaryDirectory() as temporal:
+            config = Path(temporal) / "modelos.json"
+            config.write_text(json.dumps({"modo_real_habilitado": True, "proveedores": {
+                "gemini": {"modelo_id": "gemini-test", "estado": "verificado", "tarifa": {
+                    "entrada_usd_por_millon_tokens": 1, "salida_usd_por_millon_tokens": 2}}
+            }}), encoding="utf-8")
+            respuesta_api = {
+                "candidates": [{"content": {"parts": [{"text": "clave alterna OK"}]}}],
+                "usageMetadata": {"promptTokenCount": 3, "candidatesTokenCount": 2},
+            }
+            error_429 = urllib.error.HTTPError(
+                "https://generativelanguage.googleapis.com", 429, "Too Many Requests", {}, BytesIO(b"limite"))
+            with patch.dict(os.environ, {
+                "GEMINI_API_KEY": "clave-uno",
+                "GEMINI_API_KEY_2": "clave-dos",
+                "GEMINI_API_KEY_3": "",
+            }), patch("scripts.modelos.time.sleep"), patch(
+                "scripts.modelos.urllib.request.urlopen",
+                side_effect=[error_429, BytesIO(json.dumps(respuesta_api).encode())]
+            ) as llamada:
+                cliente = ClienteModelos("gemini", "real", config, Path(temporal) / ".env")
+                resultado = cliente.completar("hola")
+            claves_usadas = [
+                llamada.call_args_list[indice].args[0].get_header("X-goog-api-key")
+                for indice in range(2)
+            ]
+            self.assertEqual(claves_usadas, ["clave-uno", "clave-dos"])
+            self.assertEqual(resultado.texto, "clave alterna OK")
 
     def test_carga_env_sin_sobrescribir(self) -> None:
         variable = "MATRIX_TEST_MODELOS"

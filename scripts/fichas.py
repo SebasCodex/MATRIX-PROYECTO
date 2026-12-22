@@ -291,6 +291,16 @@ def construir_ficha(
         campos, "repuestos_recomendados"
     )
     pendiente = obtener_campo(campos, "pendiente")
+    modelo = obtener_campo(campos, "modelo")
+    maquina = ""
+    for clave in ("serie", "codigo_equipo"):
+        valor = campos.get(clave, "")
+        coincidencia = re.search(r"EQ-\d{4}-\d{2}", valor)
+        if coincidencia:
+            maquina = coincidencia.group(0)
+            break
+    if not maquina:
+        maquina = NO_REGISTRADO
 
     if motivo == NO_REGISTRADO:
         motivo_id = NO_REGISTRADO
@@ -326,6 +336,8 @@ def construir_ficha(
     ficha = {
         "reporte_id": reporte_id,
         "origen": obtener_campo(campos, "origen"),
+        "modelo": modelo,
+        "maquina": maquina,
         "motivo_id": motivo_id,
         "causa_id": causa_id,
         "acciones": procedimiento,
@@ -365,6 +377,8 @@ def renderizar_ficha(ficha: dict[str, Any]) -> str:
         "",
         f"- reporte_id: {ficha['reporte_id']}",
         f"- origen: {ficha['origen']}",
+        f"- modelo: {ficha.get('modelo', NO_REGISTRADO)}",
+        f"- maquina: {ficha.get('maquina', NO_REGISTRADO)}",
         "",
         "## Información técnica",
         "",
@@ -390,6 +404,42 @@ def renderizar_ficha(ficha: dict[str, Any]) -> str:
 
     for campo in CAMPOS_FICHA:
         lineas.append(f"- {campo}: {ficha['evidencias'][campo]}")
+
+    enlaces: list[str] = []
+    motivo_id = ficha.get("motivo_id", NO_REGISTRADO)
+    if motivo_id != NO_REGISTRADO:
+        nombre_motivo = next(
+            (
+                item["nombre"]
+                for item in cargar_catalogos()["motivos_catalogo"]["motivos"]
+                if item["id"] == motivo_id
+            ),
+            NO_REGISTRADO,
+        )
+        if nombre_motivo != NO_REGISTRADO:
+            enlaces.append(
+                f"[[falla-{normalizar(motivo_id).replace(' ', '-')}-"
+                f"{normalizar(nombre_motivo).replace(' ', '-')}]]"
+            )
+    modelo = ficha.get("modelo", NO_REGISTRADO)
+    if modelo != NO_REGISTRADO:
+        enlaces.append(f"[[modelo-{normalizar(modelo).replace(' ', '-')}]]")
+    maquina = ficha.get("maquina", NO_REGISTRADO)
+    if maquina != NO_REGISTRADO:
+        enlaces.append(f"[[maquina-{normalizar(maquina).replace(' ', '-')}]]")
+    procedimiento = ficha.get("acciones", NO_REGISTRADO)
+    if procedimiento != NO_REGISTRADO:
+        enlaces.append(
+            f"[[procedimiento-{normalizar(procedimiento).replace(' ', '-')}]]"
+        )
+    for campo in ("repuestos_usados", "repuestos_recomendados"):
+        repuesto = ficha.get(campo, NO_REGISTRADO)
+        if repuesto != NO_REGISTRADO:
+            enlaces.append(
+                f"[[repuesto-{normalizar(repuesto).replace(' ', '-')}]]"
+            )
+    if enlaces:
+        lineas.extend(["", "## Enlaces wiki", "", *[f"- {enlace}" for enlace in dict.fromkeys(enlaces)]])
 
     return "\n".join(lineas) + "\n"
 
