@@ -3,3 +3,5 @@ openpyxl
 xlrd
 pytest
 # Opcional para contar tokens exactos: pip install tiktoken
+supabase
+python-dotenv
