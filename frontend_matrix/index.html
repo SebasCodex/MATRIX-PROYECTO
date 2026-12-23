@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MATRIX — Reportes técnicos</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-dot"></div>
+        <div>
+          <h1>MATRIX</h1>
+          <span>Módulo de Reportes</span>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-btn active" data-section="reportes">A. Reportes técnicos</button>
+      </nav>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <h2 id="sectionTitle">A. Reportes técnicos</h2>
+          <p id="sectionSubtitle">Consulta real de reportes anonimizados (IDs que inician con R-).</p>
+        </div>
+        <div class="badge">Solo lectura</div>
+      </header>
+
+      <section id="sec-reportes" class="section active">
+        <div class="toolbar">
+          <input type="text" id="searchInput" placeholder="Buscar por identificador (R-...), origen o texto..." />
+          <button id="btnBuscar">Buscar</button>
+          <span class="meta" id="totalInfo">Cargando...</span>
+        </div>
+
+        <div class="split">
+          <div class="panel list-panel">
+            <div id="reportesList" class="reportes-list"></div>
+            <div class="pagination">
+              <button id="prevPage">Anterior</button>
+              <span id="pageInfo">Página 1</span>
+              <button id="nextPage">Siguiente</button>
+            </div>
+          </div>
+
+          <div class="panel detail-panel">
+            <h3>Contenido original del reporte</h3>
+            <div id="reporteDetalle" class="empty">Selecciona un reporte de la lista para ver su contenido completo.</div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
