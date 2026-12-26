@@ -18,7 +18,7 @@ El modo real está habilitado por autorización de Coordinación desde el 22-12-
 - Límite de gasto aprobado por Coordinación.
 - `estado` del proveedor en `verificado` y `modo_real_habilitado` en `true`, únicamente después de cumplir los puntos anteriores.
 
-La configuración incluida usa `gemini-3.8-flash`, mantiene un límite presupuestario de USD 80 y aplica el límite de seguridad del 80% en los lotes reales.
+La configuración incluida usa `gemini-3.5-flash-lite`, mantiene un límite presupuestario de USD 80 y aplica el límite de seguridad del 80% en los lotes reales.
 
 ## Prueba simulada
 

@@ -137,26 +137,40 @@ class ClienteModelos:
         ultimo_error: Exception | None = None
         lista_claves = claves or [cabeceras.get("x-goog-api-key", "")]
         for indice_clave, clave in enumerate(lista_claves):
-            cabeceras_clave = {**cabeceras, "x-goog-api-key": clave}
-            for intento in range(self.reintentos + 1):
-                peticion = urllib.request.Request(url, data=datos,
-                    headers={**cabeceras_clave, "Content-Type": "application/json"}, method="POST")
-                try:
-                    with urllib.request.urlopen(peticion, timeout=self.timeout) as respuesta:
-                        return json.loads(respuesta.read().decode("utf-8"))
-                except urllib.error.HTTPError as error:
-                    detalle = error.read().decode("utf-8", errors="replace")[:500]
-                    ultimo_error = ErrorModelo(f"HTTP {error.code} de Gemini: {detalle}")
-                    if error.code in {401, 403, 429, 500, 502, 503, 504} and indice_clave < len(lista_claves) - 1:
-                        break
-                    if error.code not in {429, 500, 502, 503, 504} or intento >= self.reintentos:
-                        raise ultimo_error
-                    time.sleep(12 * (2 ** intento))
-                except (urllib.error.URLError, TimeoutError) as error:
-                    ultimo_error = ErrorModelo(f"No se pudo conectar con Gemini: {error}")
-                    if intento >= self.reintentos:
-                        break
-                    time.sleep(12 * (2 ** intento))
+            cabeceras_autenticacion = [{**cabeceras, "x-goog-api-key": clave}]
+            if clave.startswith(("AQ.", "ya29.", "1//")):
+                cabeceras_oauth = {
+                    clave_nombre: clave_valor
+                    for clave_nombre, clave_valor in cabeceras.items()
+                    if clave_nombre.lower() != "x-goog-api-key"
+                }
+                cabeceras_oauth["Authorization"] = f"Bearer {clave}"
+                if clave.startswith(("ya29.", "1//")):
+                    cabeceras_autenticacion = [cabeceras_oauth]
+                else:
+                    cabeceras_autenticacion.append(cabeceras_oauth)
+            for indice_autenticacion, cabeceras_clave in enumerate(cabeceras_autenticacion):
+                for intento in range(self.reintentos + 1):
+                    peticion = urllib.request.Request(url, data=datos,
+                        headers={**cabeceras_clave, "Content-Type": "application/json"}, method="POST")
+                    try:
+                        with urllib.request.urlopen(peticion, timeout=self.timeout) as respuesta:
+                            return json.loads(respuesta.read().decode("utf-8"))
+                    except urllib.error.HTTPError as error:
+                        detalle = error.read().decode("utf-8", errors="replace")[:500]
+                        ultimo_error = ErrorModelo(f"HTTP {error.code} de Gemini: {detalle}")
+                        hay_siguiente_formato = indice_autenticacion < len(cabeceras_autenticacion) - 1
+                        hay_siguiente_clave = indice_clave < len(lista_claves) - 1
+                        if error.code in {401, 403, 429, 500, 502, 503, 504} and (hay_siguiente_formato or hay_siguiente_clave):
+                            break
+                        if error.code not in {429, 500, 502, 503, 504} or intento >= self.reintentos:
+                            raise ultimo_error
+                        time.sleep(12 * (2 ** intento))
+                    except (urllib.error.URLError, TimeoutError) as error:
+                        ultimo_error = ErrorModelo(f"No se pudo conectar con Gemini: {error}")
+                        if intento >= self.reintentos:
+                            break
+                        time.sleep(12 * (2 ** intento))
         raise ultimo_error or ErrorModelo("Error desconocido al llamar a Gemini.")
 
     def completar(

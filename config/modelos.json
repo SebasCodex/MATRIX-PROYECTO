@@ -4,7 +4,7 @@
   "proveedores": {
     "gemini": {
       "proveedor": "Google Gemini API",
-      "modelo_id": "gemini-3.8-flash",
+      "modelo_id": "gemini-3.5-flash-lite",
       "version": "4",
       "tarifa": {
         "entrada_usd_por_millon_tokens": 0.75,

@@ -19,6 +19,7 @@
 
       <nav class="nav">
         <button class="nav-btn active" data-section="reportes">A. Reportes técnicos</button>
+        <button class="nav-btn" data-section="asistente">B. Asistente IA</button>
       </nav>
     </aside>
 
@@ -51,6 +52,28 @@
           <div class="panel detail-panel">
             <h3>Contenido original del reporte</h3>
             <div id="reporteDetalle" class="empty">Selecciona un reporte de la lista para ver su contenido completo.</div>
+          </div>
+        </div>
+      </section>
+
+      <section id="sec-asistente" class="section">
+        <div class="chat-layout">
+          <div class="panel chat-panel">
+            <div id="chatHistory" class="chat-history">
+              <div class="chat-message assistant">
+                Escribe una pregunta técnica basada en los reportes MATRIX.
+              </div>
+            </div>
+            <form id="chatForm" class="chat-form">
+              <input
+                type="text"
+                id="chatInput"
+                placeholder="Ejemplo: ¿Qué causa falla el motor en R-000069?"
+                autocomplete="off"
+              />
+              <button type="submit" id="chatButton">Preguntar</button>
+            </form>
+            <div id="chatStatus" class="chat-status" aria-live="polite"></div>
           </div>
         </div>
       </section>

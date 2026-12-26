@@ -103,6 +103,28 @@ class PruebasModelos(unittest.TestCase):
             self.assertEqual((resultado.tokens_entrada, resultado.tokens_salida), (4, 2))
             self.assertEqual(resultado.modelo, "gemini-test-version")
 
+    def test_real_usa_bearer_con_token_oauth(self) -> None:
+        with tempfile.TemporaryDirectory() as temporal:
+            config = Path(temporal) / "modelos.json"
+            config.write_text(json.dumps({"modo_real_habilitado": True, "proveedores": {
+                "gemini": {"modelo_id": "gemini-test", "estado": "verificado", "tarifa": {
+                    "entrada_usd_por_millon_tokens": 1, "salida_usd_por_millon_tokens": 2}}
+            }}), encoding="utf-8")
+            respuesta_api = {
+                "candidates": [{"content": {"parts": [{"text": "OAuth OK"}]}}],
+                "usageMetadata": {"promptTokenCount": 3, "candidatesTokenCount": 2},
+            }
+            with patch.dict(os.environ, {"GEMINI_API_KEY": "ya29.oauth-test"}), patch(
+                "scripts.modelos.urllib.request.urlopen",
+                return_value=BytesIO(json.dumps(respuesta_api).encode())
+            ) as llamada:
+                cliente = ClienteModelos("gemini", "real", config, Path(temporal) / ".env")
+                resultado = cliente.completar("hola")
+            peticion = llamada.call_args.args[0]
+            self.assertEqual(peticion.get_header("Authorization"), "Bearer ya29.oauth-test")
+            self.assertIsNone(peticion.get_header("X-goog-api-key"))
+            self.assertEqual(resultado.texto, "OAuth OK")
+
     def test_real_falla_sobre_clave_429_y_prueba_siguiente_clave(self) -> None:
         with tempfile.TemporaryDirectory() as temporal:
             config = Path(temporal) / "modelos.json"
